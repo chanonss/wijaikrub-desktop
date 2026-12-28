@@ -1,0 +1,210 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace WijaiKrubDesktop;
+
+internal static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        ApplicationConfiguration.Initialize();
+        Application.Run(new MainForm());
+    }
+}
+
+internal sealed class MainForm : Form
+{
+    private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
+    private Process? _rProcess;
+    private bool _shuttingDown;
+    private readonly StringBuilder _rLogs = new();
+
+    public MainForm()
+    {
+        Text = "WijaiKrub — วิจัยครับ";
+        Width = 1360;
+        Height = 860;
+        MinimumSize = new Size(920, 640);
+        StartPosition = FormStartPosition.CenterScreen;
+
+        var icoPath = Path.Combine(AppContext.BaseDirectory, "WijaiKrub.ico");
+        if (File.Exists(icoPath))
+            Icon = new Icon(icoPath);
+
+        Controls.Add(_webView);
+        Load += OnFormLoad;
+        FormClosing += (_, _) => StopRServer();
+    }
+
+    private async void OnFormLoad(object? sender, EventArgs e)
+    {
+        var appDir = LocateAppDirectory();
+        if (appDir is null)
+        {
+            MessageBox.Show("ไม่พบโฟลเดอร์ app ของ WijaiKrub", "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+            return;
+        }
+
+        var rscript = LocateRscript();
+        if (rscript is null)
+        {
+            MessageBox.Show(
+                "ไม่พบโปรแกรม R บนเครื่องนี้\nกรุณาติดตั้ง R (4.2 ขึ้นไป) จาก https://cran.r-project.org แล้วเปิด WijaiKrub ใหม่อีกครั้ง",
+                "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+            return;
+        }
+
+        var userDataFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WijaiKrub", "WebView2");
+        Directory.CreateDirectory(userDataFolder);
+        var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+        await _webView.EnsureCoreWebView2Async(env);
+
+        ShowSplash(appDir);
+
+        var port = FindFreePort();
+        StartRServer(rscript, appDir, port);
+
+        var ready = await WaitForServerAsync(port, TimeSpan.FromSeconds(35));
+        if (_shuttingDown) return;
+
+        if (!ready)
+        {
+            var tail = _rLogs.ToString();
+            if (tail.Length > 800) tail = tail[^800..];
+            MessageBox.Show($"เริ่มเครื่องมือวิเคราะห์ R ไม่สำเร็จ\n\n{tail}", "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+            return;
+        }
+
+        _webView.CoreWebView2.Navigate($"http://127.0.0.1:{port}/");
+    }
+
+    private void ShowSplash(string appDir)
+    {
+        var markPath = Path.Combine(appDir, "www", "wijaikrub-mark.png");
+        var imgTag = File.Exists(markPath)
+            ? $"<img src=\"data:image/png;base64,{Convert.ToBase64String(File.ReadAllBytes(markPath))}\" />"
+            : "";
+        var html = $@"<!doctype html><html lang='th'><head><meta charset='utf-8'><style>
+          body {{ margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+            background:linear-gradient(160deg,#faf7ff,#f1eafc); font-family:'Segoe UI',sans-serif; color:#2d1b4e; user-select:none; }}
+          img {{ width:92px; height:92px; border-radius:20px; box-shadow:0 10px 26px rgba(91,38,176,.22); }}
+          h1 {{ margin:0; font-size:22px; }} p {{ margin:0; font-size:13.5px; color:#5b4b78; }}
+        </style></head><body>{imgTag}<h1>WijaiKrub — วิจัยครับ</h1><p>กำลังเตรียมเครื่องมือวิเคราะห์สถิติ R…</p></body></html>";
+        _webView.NavigateToString(html);
+    }
+
+    private static string? LocateAppDirectory()
+    {
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "app"),
+            Path.Combine(Directory.GetCurrentDirectory(), "app")
+        };
+        return candidates.FirstOrDefault(d => File.Exists(Path.Combine(d, "app.R")));
+    }
+
+    private static string? LocateRscript()
+    {
+        var bundled = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "R", "bin", "x64", "Rscript.exe"),
+            Path.Combine(AppContext.BaseDirectory, "R", "bin", "Rscript.exe")
+        };
+        foreach (var p in bundled)
+            if (File.Exists(p)) return p;
+
+        var pf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "R");
+        if (Directory.Exists(pf))
+        {
+            var found = Directory.GetDirectories(pf, "R-*")
+                .OrderByDescending(d => d)
+                .SelectMany(d => new[] { Path.Combine(d, "bin", "x64", "Rscript.exe"), Path.Combine(d, "bin", "Rscript.exe") })
+                .FirstOrDefault(File.Exists);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    private static int FindFreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private void StartRServer(string rscriptPath, string appDir, int port)
+    {
+        var expr = $".local_lib <- file.path(getwd(), '.local', 'R-library'); " +
+                   $"if (dir.exists(.local_lib)) .libPaths(c(.local_lib, .libPaths())); " +
+                   $"shiny::runApp('.', host = '127.0.0.1', port = {port}L, launch.browser = FALSE)";
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = rscriptPath,
+            WorkingDirectory = appDir,
+            Arguments = $"--vanilla -e \"{expr}\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        var localLib = Path.Combine(appDir, ".local", "R-library");
+        if (Directory.Exists(localLib))
+            psi.Environment["R_LIBS_USER"] = localLib;
+
+        var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+        proc.OutputDataReceived += (_, ev) => { if (ev.Data is not null) _rLogs.AppendLine(ev.Data); };
+        proc.ErrorDataReceived += (_, ev) => { if (ev.Data is not null) _rLogs.AppendLine(ev.Data); };
+        proc.Start();
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
+        _rProcess = proc;
+    }
+
+    private async Task<bool> WaitForServerAsync(int port, TimeSpan timeout)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
+        var deadline = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < deadline && !_shuttingDown)
+        {
+            if (_rProcess is { HasExited: true }) return false;
+            try
+            {
+                using var resp = await http.GetAsync($"http://127.0.0.1:{port}/");
+                if (resp.IsSuccessStatusCode) return true;
+            }
+            catch { /* retry */ }
+            await Task.Delay(150);
+        }
+        return false;
+    }
+
+    private void StopRServer()
+    {
+        _shuttingDown = true;
+        try
+        {
+            if (_rProcess is { HasExited: false })
+                _rProcess.Kill(entireProcessTree: true);
+        }
+        catch { /* ignore */ }
+        _rProcess = null;
+    }
+}

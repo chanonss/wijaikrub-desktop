@@ -1,0 +1,21 @@
+# macOS & OS artifacts
+.DS_Store
+._*
+Thumbs.db
+
+# Local build outputs & installers
+build/
+dist/
+*.app/
+*.dmg
+*.pkg
+*.exe
+*.msi
+*.zip
+
+# Local R package libraries & runtime state (installed via packaging/install-r-deps.R)
+app/.local/
+.Rhistory
+.RData
+.Rproj.user/
+*.Rcheck/

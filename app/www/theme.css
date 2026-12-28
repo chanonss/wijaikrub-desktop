@@ -1,0 +1,301 @@
+/* Workspace themes. "windows" (Windows 10 style) with top-bar tabs is the default;
+   "paper" (academic) and "light" (SPSS-like) are options.
+   Scoped to .analysis-workspace so the landing and login pages are unaffected. */
+html {
+  --t-chrome:#ece8df; --t-pane:#fdfcf9; --t-bar:#faf8f3; --t-line:#d9d3c5;
+  --t-ac:#1d3557; --t-text:#222222; --t-mute:#756f63; --t-tabbg:#f4f1ea; --t-idle:#e6e1d6;
+  --t-input:#ffffff; --t-radius:4px; --t-hover:#efeae0;
+  --t-head:"Noto Serif Thai","Sarabun",Georgia,serif;
+}
+.analysis-workspace {--workspace-radius:var(--t-radius); --workspace-tab-radius:var(--t-radius); --workspace-shadow:none;}
+html[data-theme="windows"] {
+  --t-chrome:#f0f0f0; --t-pane:#ffffff; --t-bar:#ffffff; --t-line:#d1d1d1;
+  --t-ac:#0078d7; --t-text:#1a1a1a; --t-mute:#605e5c; --t-tabbg:#f3f3f3; --t-idle:#e6e6e6;
+  --t-input:#ffffff; --t-radius:0px; --t-hover:#e5f1fb; --t-head:"Segoe UI","Sarabun","Leelawadee UI",Tahoma,sans-serif;
+}
+html[data-theme="light"] {
+  --t-chrome:#eef0f3; --t-pane:#ffffff; --t-bar:#ffffff; --t-line:#d6dbe1;
+  --t-ac:#1f4e79; --t-text:#1d2733; --t-mute:#6b7683; --t-tabbg:#f6f7f9; --t-idle:#e4e8ec;
+  --t-radius:3px; --t-hover:#eef2f6; --t-head:"Sarabun","Leelawadee UI",Tahoma,sans-serif;
+}
+.analysis-workspace {background:var(--t-chrome);color:var(--t-text);}
+.analysis-workspace :is(h1,h2,h3,h4) {color:var(--t-text);}
+
+/* Menu bar */
+.workspace-ribbon.workspace-menubar {background:var(--t-bar);border-color:var(--t-line);border-radius:var(--t-radius);box-shadow:none;}
+.menubar-logo {border-right-color:var(--t-line);}
+.menu-trigger {color:var(--t-text);border-radius:var(--t-radius);font-weight:400;}
+.menu-trigger:hover {background:var(--t-hover);}
+.menu.is-open > .menu-trigger {background:color-mix(in srgb,var(--t-ac) 12%,transparent);border-color:color-mix(in srgb,var(--t-ac) 35%,transparent);color:var(--t-ac);}
+.menu-glyph,.menu-check {color:var(--t-ac);}
+.menu-panel {background:var(--t-pane);border-color:var(--t-line);border-radius:var(--t-radius);box-shadow:0 6px 18px #00000020;}
+.menubar .menu-item,.menubar .menu-item.btn {color:var(--t-text);border-radius:2px;}
+.menubar .menu-item:hover,.menubar .menu-item:focus-visible,.menu-sub.is-open > .menu-item {background:color-mix(in srgb,var(--t-ac) 12%,transparent);color:var(--t-ac);}
+.menu-sep {background:var(--t-line);}
+.workspace-menubar .ribbon-current {color:var(--t-mute);}
+.account-menu summary {border-color:var(--t-line);background:var(--t-pane);color:var(--t-ac);}
+.account-menu summary:hover,.account-menu[open] summary {background:var(--t-hover);border-color:var(--t-ac);}
+
+/* Folder tabs joined to their panel; numbered badges are not used */
+.workspace-column {box-shadow:none;border-radius:0;}
+.workspace-panel-tabs {background:transparent;border:0;border-radius:0;padding:0 2px;gap:3px;min-height:0;align-items:flex-end;}
+.workspace-panel-tab {margin-top:4px;padding:7px 16px;background:var(--t-idle);border:1px solid var(--t-line);border-bottom:0;border-radius:var(--t-radius) var(--t-radius) 0 0;color:var(--t-mute);font-weight:400;position:relative;z-index:0;}
+.workspace-panel-tab:hover {background:var(--t-hover);color:var(--t-text);}
+.workspace-panel-tab.is-active {border-color:var(--t-line);margin-top:0;padding-top:10px;margin-bottom:-1px;background:var(--t-pane);color:var(--t-ac);font-weight:500;z-index:2;}
+.workspace-panel-tab .pane-number {display:none;}
+.workspace-column .workspace-pane {background:var(--t-pane);border:1px solid var(--t-line);border-radius:0 var(--t-radius) var(--t-radius) var(--t-radius);position:relative;z-index:1;box-shadow:none;}
+.pane-divider:after {background:var(--t-line);}
+.pane-divider:hover,.pane-divider:focus-visible {background:transparent;}
+.pane-divider:hover:after,.pane-divider:focus-visible:after {background:var(--t-ac);}
+.workspace-statusbar {background:var(--t-bar);border-top-color:var(--t-line);color:var(--t-mute);}
+
+/* Settings, variables, forms */
+.settings-body label,.settings-body .variable-label,.report-caption-editor label {color:var(--t-text);}
+.settings-body .form-control,.settings-body .selectize-input,.report-caption-editor .form-control {border-color:var(--t-line);border-radius:var(--t-radius);background:var(--t-input);}
+.settings-body .file-ok {background:color-mix(in srgb,var(--t-ac) 7%,var(--t-pane));border-radius:var(--t-radius);}
+.settings-body .privacy-notice {background:var(--t-tabbg);border-left-color:var(--t-ac);border-radius:var(--t-radius);color:var(--t-mute);}
+.settings-body .privacy-notice strong {color:var(--t-text);}
+.settings-method-title {border-top-color:var(--t-line);}
+.settings-method-title strong,.workspace-methodology h3 {font-family:var(--t-head);color:var(--t-text);}
+.variable-source,.variable-values {border-color:var(--t-line);border-radius:var(--t-radius);background:var(--t-input);}
+.variable-option {border-radius:2px;color:var(--t-text);}
+.variable-option:hover {background:var(--t-hover);}
+.variable-option[aria-pressed="true"] {background:color-mix(in srgb,var(--t-ac) 13%,transparent);outline-color:var(--t-ac);}
+.variable-assign {border-color:var(--t-line);border-radius:var(--t-radius);background:var(--t-tabbg);color:var(--t-ac);}
+.variable-chip {background:color-mix(in srgb,var(--t-ac) 11%,transparent);border-radius:2px;}
+.variable-clear-all {border-color:var(--t-line);border-radius:var(--t-radius);color:var(--t-text);}
+.variable-empty,.variable-help,.variable-type-legend {color:var(--t-mute);}
+.analysis-options {border-top-color:var(--t-line);}
+.settings-body input[type="radio"],.settings-body input[type="checkbox"] {accent-color:var(--t-ac);}
+.analysis-workspace .btn {border-radius:var(--t-radius);box-shadow:none;}
+.report-caption-editor .caption-edit-toggle {border-color:var(--t-line);background:var(--t-tabbg);}
+
+/* Report: serif caption, results as rules (paper) or a ruled grid (light) */
+.workspace-pane .table-caption,.report-caption-editor > strong,.workspace-pane .secondary-table-title {font-family:var(--t-head);font-weight:500;}
+.workspace-pane .empty-state h3,.workspace-empty h3 {font-family:var(--t-head);font-weight:500;}
+.workspace-pane .empty-orbit {border-color:var(--t-line);background:var(--t-tabbg);color:var(--t-ac);}
+.workspace-pane .report-note {background:var(--t-tabbg);border-radius:var(--t-radius);color:var(--t-text);}
+.workspace-methodology {border-top-color:var(--t-line);}
+.report-pane table.dataTable,.report-pane .dataTables_scrollHead table,.report-pane .dataTables_scrollBody table {font-variant-numeric:tabular-nums;}
+.report-pane table.dataTable thead th {background:transparent;color:var(--t-text);font-weight:500;border:0;border-bottom:1px solid var(--t-text)!important;}
+.report-pane table.dataTable tbody td {background:transparent!important;border:0!important;}
+.report-pane .dataTables_scrollHead table.dataTable {border-top:1.5px solid var(--t-text);}
+.report-pane .dataTables_scrollBody table.dataTable {border-bottom:1.5px solid var(--t-text)!important;}
+.report-pane .dataTables_scrollBody table.dataTable thead th {border:0!important;}
+html[data-theme="light"] .report-pane table.dataTable thead th {background:var(--t-tabbg);border:1px solid var(--t-line)!important;}
+html[data-theme="light"] .report-pane table.dataTable tbody td {border:1px solid var(--t-line)!important;}
+html[data-theme="light"] .report-pane .dataTables_scrollHead table.dataTable,html[data-theme="light"] .report-pane .dataTables_scrollBody table.dataTable {border:0!important;}
+
+/* R output and code */
+.r-inspector .nav-tabs {border-bottom-color:var(--t-line);}
+.r-inspector .nav-tabs > li.active > a {border-bottom-color:var(--t-ac);color:var(--t-ac);}
+.r-inspector .raw-console {background:var(--t-tabbg);border-color:var(--t-line);color:var(--t-text);border-radius:var(--t-radius);}
+.r-inspector .raw-actions .btn {border-color:var(--t-line);background:var(--t-pane);}
+
+/* Data preview sheet */
+.sheet-table thead th,.sheet-table td.row-index,.sheet-table th:first-child {background:var(--t-tabbg)!important;}
+.sheet-table.cell-border th,.sheet-table.cell-border td {border-color:var(--t-line)!important;}
+.sheet-table thead th .col-letter {border-bottom-color:var(--t-line);color:var(--t-mute);}
+.sheet-table tbody td {background:var(--t-pane);}
+.sheet-table tbody tr:hover td {background:var(--t-hover);}
+.workspace-panel-tab:focus-visible {outline:2px solid var(--t-ac);outline-offset:-4px;}
+.workspace-panel-tab:focus:not(:focus-visible) {outline:0;}
+
+/* Landing / login page */
+body:has(.auth-focus) {background:var(--t-chrome);}
+.auth-landing.auth-focus {background:var(--t-chrome);color:var(--t-text);gap:22px;}
+.auth-focus .focus-topbar {padding-bottom:12px;border-bottom:1px solid var(--t-line);color:var(--t-mute);font-size:14px;}
+.auth-focus .focus-topbar .landing-version {background:transparent;color:var(--t-mute);padding:0;font-weight:400;font-size:14px;}
+.auth-focus .focus-logo {width:104px;height:104px;margin:0 auto;}
+.auth-focus .focus-brand h1 {font-family:var(--t-head);font-weight:500;font-size:23px;color:var(--t-text);margin:6px 0 4px;}
+.auth-focus .focus-brand p {color:var(--t-mute);font-size:13px;letter-spacing:.02em;}
+.auth-focus .auth-card {background:var(--t-pane);border:1px solid var(--t-line);border-radius:var(--t-radius);box-shadow:0 1px 0 var(--t-line);max-width:400px;padding:26px 30px 22px;}
+.auth-focus .auth-card h2 {font-family:var(--t-head);font-weight:500;font-size:21px;text-align:left;padding-bottom:10px;border-bottom:1px solid var(--t-line);}
+.auth-focus .auth-card > p:first-of-type {text-align:left;color:var(--t-mute);margin:10px 0 18px;font-size:14px;}
+.auth-focus .control-label {color:var(--t-text);font-size:14px;}
+.auth-focus .form-control {background:var(--t-input);border:1px solid var(--t-line);border-radius:var(--t-radius);height:40px;font-size:16px;}
+.auth-focus .form-control:focus {border-color:var(--t-ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--t-ac) 25%,transparent);}
+.auth-focus .auth-card .btn-primary {background:var(--t-ac);border-color:var(--t-ac);border-radius:var(--t-radius);font-weight:500;min-height:42px;}
+.auth-focus .auth-card .btn-primary:hover {background:color-mix(in srgb,var(--t-ac) 85%,#000);border-color:var(--t-ac);}
+.auth-focus .password-toggle {background:var(--t-tabbg);color:var(--t-ac);border-radius:2px;}
+.auth-focus input[type="checkbox"] {accent-color:var(--t-ac);}
+.auth-focus .auth-help,.auth-focus .landing-credit {color:var(--t-mute);}
+.auth-focus .landing-credit {width:100%;max-width:760px;padding-top:14px;border-top:1px solid var(--t-line);}
+.auth-focus .landing-credit p {white-space:nowrap;}
+.auth-focus .remember-note {display:block;font-size:12px;font-weight:400;color:var(--t-mute);line-height:1.4;margin-top:1px;}
+.auth-focus .checkbox label {font-size:14px;}
+@media(max-width:820px){.auth-focus .landing-credit p{white-space:normal;}}
+
+/* Account management: bulk creation */
+.admin-heading-actions {display:flex;gap:8px;flex-wrap:wrap;}
+.bulk-row {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.bulk-warning {padding:8px 12px;border-radius:4px;background:#fdf3dc;color:#5c4510;font-size:14px;margin:0 0 10px;}
+.bulk-table {width:100%;} .bulk-table td,.bulk-table th {padding:6px 12px;text-align:left;}
+.bulk-table code {font-size:15px;}
+@media print {
+  body * {visibility:hidden;}
+  .bulk-credentials,.bulk-credentials * {visibility:visible;}
+  .bulk-credentials {position:absolute;left:0;top:0;width:100%;}
+  .bulk-warning {display:none;}
+}
+
+/* Decimal places dialog */
+.digits-help {color:var(--t-mute);font-size:14px;}
+.digits-grid {display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;}
+.digits-grid > * {min-width:0;}
+.digits-grid .form-group,.digits-grid .shiny-input-container {margin-bottom:8px;width:100%!important;max-width:100%;}
+.digits-grid select {width:100%;max-width:100%;min-width:0;}
+.digits-preview {margin:10px 0 0;padding:10px 12px 8px;border:1px solid var(--t-line);border-radius:var(--t-radius);background:var(--t-tabbg);}
+.digits-preview > strong {display:block;font-size:14px;font-weight:500;margin-bottom:6px;}
+.digits-sample {width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;}
+.digits-sample th {text-align:left;font-weight:400;color:var(--t-mute);font-size:12px;padding:2px 8px 4px 0;border-bottom:1px solid var(--t-line);}
+.digits-sample td {padding:4px 8px 4px 0;border-bottom:1px solid var(--t-line);}
+.digits-sample td.raw {color:var(--t-mute);}
+.digits-sample td.shown {font-weight:500;color:var(--t-ac);}
+.digits-sample tr.combined td {border-bottom:0;padding-top:7px;}
+
+/* ---- Shared surfaces that sit outside the workspace (dialogs, account pages) ---- */
+.modal-content {background:var(--t-pane);color:var(--t-text);border:1px solid var(--t-line);border-radius:var(--t-radius);}
+.modal-header,.modal-footer {border-color:var(--t-line);}
+.modal-title {font-family:var(--t-head);font-weight:500;}
+.auth-admin {background:var(--t-pane);color:var(--t-text);border:1px solid var(--t-line);border-radius:var(--t-radius);}
+.auth-admin h2,.auth-admin h3 {color:var(--t-text);font-family:var(--t-head);font-weight:500;}
+.admin-table-wrap {background:var(--t-pane);border-color:var(--t-line);border-radius:var(--t-radius);}
+.admin-account-table th {background:var(--t-tabbg);color:var(--t-mute);}
+.admin-account-table td {border-top-color:var(--t-line);}
+.auth-credentials {background:var(--t-tabbg);}
+.sheet-table thead td {background:var(--t-pane);}
+
+/* ---- Windows 10 style: flat, thin 1 px lines, square corners, #0078d7 accent ---- */
+html[data-theme="windows"] body {background:var(--t-chrome);color:var(--t-text);font-family:"Segoe UI","Sarabun","Leelawadee UI",Tahoma,sans-serif;}
+html[data-theme="windows"] .analysis-workspace {font-family:"Segoe UI","Sarabun","Leelawadee UI",Tahoma,sans-serif;}
+html[data-theme="windows"] .workspace-ribbon.workspace-menubar {border:0;border-bottom:1px solid #d1d1d1;margin:0;border-radius:0;}
+html[data-theme="windows"] .workspace-panes {padding-top:8px;}
+/* The Windows bar is edge to edge (no outer margin), so the account button sits 4 px inside it. */
+html[data-theme="windows"] .auth-toolbar {top:4px;right:10px;}
+html[data-theme="windows"] .workspace-menubar {padding-right:56px;}
+html[data-theme="windows"] .menu-trigger {border-radius:0;}
+html[data-theme="windows"] .menu-trigger:hover {background:#e5e5e5;}
+html[data-theme="windows"] .menu.is-open > .menu-trigger {background:#cce4f7;border-color:#cce4f7;color:var(--t-text);}
+html[data-theme="windows"] .menu-panel {border:1px solid #cccccc;box-shadow:2px 2px 6px #0000002e;padding:2px 0;}
+html[data-theme="windows"] .menubar .menu-item {border-radius:0;padding:7px 14px;}
+html[data-theme="windows"] .menubar .menu-item:hover,html[data-theme="windows"] .menubar .menu-item:focus-visible,
+html[data-theme="windows"] .menu-sub.is-open > .menu-item {background:#e5e5e5;color:var(--t-text);}
+html[data-theme="windows"] .menu-glyph {color:#1a1a1a;}
+html[data-theme="windows"] .workspace-panel-tab.is-active {border-bottom:0;}
+html[data-theme="windows"] .workspace-column .workspace-pane {border-color:#d1d1d1;}
+html[data-theme="windows"] .form-control,html[data-theme="windows"] select,html[data-theme="windows"] input[type="text"],
+html[data-theme="windows"] input[type="password"],html[data-theme="windows"] input[type="number"],
+html[data-theme="windows"] .selectize-input,html[data-theme="windows"] .dataTables_wrapper input {background:#ffffff;color:var(--t-text);border:1px solid #7a7a7a;border-radius:0;box-shadow:none;}
+html[data-theme="windows"] .form-control:hover,html[data-theme="windows"] select:hover {border-color:#171717;}
+html[data-theme="windows"] .form-control:focus,html[data-theme="windows"] select:focus,html[data-theme="windows"] input:focus {border-color:#0078d7;outline:0;box-shadow:inset 0 0 0 1px #0078d7;}
+html[data-theme="windows"] .analysis-workspace .btn,html[data-theme="windows"] .btn-default,html[data-theme="windows"] .modal-footer .btn {background:#e1e1e1;color:var(--t-text);border:1px solid #adadad;border-radius:0;box-shadow:none;}
+html[data-theme="windows"] .analysis-workspace .btn:hover,html[data-theme="windows"] .modal-footer .btn:hover {background:#e5f1fb;border-color:#0078d7;}
+html[data-theme="windows"] .analysis-workspace .btn:active,html[data-theme="windows"] .modal-footer .btn:active {background:#cce4f7;border-color:#005499;}
+html[data-theme="windows"] .btn-primary,html[data-theme="windows"] .modal-footer .btn-primary,
+html[data-theme="windows"] .auth-focus .auth-card .btn-primary {background:#0078d7;color:#ffffff;border:1px solid #0078d7;border-radius:0;}
+html[data-theme="windows"] .btn-primary:hover,html[data-theme="windows"] .modal-footer .btn-primary:hover {background:#106ebe;border-color:#106ebe;}
+html[data-theme="windows"] .variable-option[aria-pressed="true"] {background:#cce8ff;outline:1px solid #99d1ff;outline-offset:-1px;}
+html[data-theme="windows"] .variable-chip {background:#cce8ff;border-radius:0;}
+html[data-theme="windows"] .variable-source,html[data-theme="windows"] .variable-values {border-color:#7a7a7a;}
+html[data-theme="windows"] .sheet-table thead th,html[data-theme="windows"] .sheet-table td.row-index,html[data-theme="windows"] .sheet-table th:first-child {background:#f3f3f3!important;}
+html[data-theme="windows"] .sheet-table tbody tr:hover td {background:#e5f1fb;}
+/* Menu entries are Shiny buttons; keep them as plain menu rows, not grey push buttons. */
+html[data-theme="windows"] .analysis-workspace .menubar .menu-item.btn,
+html[data-theme="windows"] .analysis-workspace .menubar .menu-item.btn:active {background:transparent;border:0;box-shadow:none;color:var(--t-text);}
+html[data-theme="windows"] .analysis-workspace .menubar .menu-item.btn:hover,
+html[data-theme="windows"] .analysis-workspace .menubar .menu-item.btn:focus-visible {background:#e5e5e5;border:0;color:var(--t-text);}
+html[data-theme="windows"] .modal-content {border:1px solid #0078d7;border-radius:0;box-shadow:0 8px 24px #00000040;}
+html[data-theme="windows"] .modal-header {border-bottom:0;padding-bottom:6px;}
+html[data-theme="windows"] .modal-footer {border-top:0;background:#f3f3f3;}
+html[data-theme="windows"] .modal-title {font-family:var(--t-head);font-weight:400;font-size:20px;}
+html[data-theme="windows"] .auth-focus .auth-card {border-color:#d1d1d1;box-shadow:0 2px 8px #0000001a;}
+html[data-theme="windows"] .workspace-statusbar {background:#0078d7;color:#ffffff;border-top:0;}
+html[data-theme="windows"] .workspace-statusbar .workspace-version {color:#cfe6fa;}
+
+/* ---- Tab style option: top bar with raised tab ---- */
+html[data-tabs="bar"] .workspace-panel-tabs {background:transparent;border:0;border-radius:0;padding:0 2px;gap:3px;align-items:flex-end;}
+html[data-tabs="bar"] .workspace-panel-tab {margin-top:3px;padding:6px 16px;border:1px solid var(--t-line);border-bottom:0;border-top:3px solid var(--t-line);border-radius:0;background:var(--t-idle);}
+html[data-tabs="bar"] .workspace-panel-tab:hover {background:var(--t-hover);}
+html[data-tabs="bar"] .workspace-panel-tab.is-active {margin-top:0;padding-top:9px;margin-bottom:-1px;background:var(--t-pane);border-color:var(--t-line);border-top-color:var(--t-ac);color:var(--t-text);font-weight:500;}
+html[data-tabs="bar"] .workspace-column .workspace-pane {border-radius:0 var(--t-radius) var(--t-radius) var(--t-radius);}
+
+/* ---- Flaticon UIcons used by the menus (drawn with a mask so they take the text colour) ---- */
+.ui-icon {display:inline-block;width:16px;height:16px;background-color:currentColor;flex-shrink:0;
+  -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat;}
+.menu-arrow .ui-icon {width:11px;height:11px;}
+.menu-check .ui-icon {width:13px;height:13px;}
+
+/* Penalty analysis */
+.penalty-labels {margin:12px 0;}
+.penalty-label-row {display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0;}
+.penalty-label-name {font-weight:500;font-size:14px;}
+.penalty-label-row .form-group {margin-bottom:0;}
+.penalty-size {border-top:1px solid var(--t-line);margin-top:14px;padding-top:12px;}
+.penalty-size > strong {display:block;margin-bottom:8px;font-size:14px;}
+.penalty-plot-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px;}
+.penalty-plot-head h3 {margin:0;}
+.penalty-plot {overflow-x:auto;}
+.penalty-plot .shiny-plot-output img {max-width:100%;height:auto;}
+
+/* Focus mode: a panel can take the whole window; its button (in its tab strip) restores both. */
+.workspace-panel-tabs .pane-focus {margin-left:auto;align-self:center;display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;
+  border:1px solid transparent;background:transparent;color:var(--t-mute);border-radius:var(--t-radius);cursor:pointer;flex:none;}
+.workspace-panel-tabs .pane-focus:hover {background:var(--t-hover);border-color:var(--t-line);color:var(--t-text);}
+.workspace-panel-tabs .pane-focus:focus-visible {outline:2px solid var(--t-ac);outline-offset:1px;}
+.workspace-panel-tabs .pane-focus.is-on {background:color-mix(in srgb,var(--t-ac) 12%,transparent);border-color:color-mix(in srgb,var(--t-ac) 35%,transparent);color:var(--t-ac);}
+.workspace-panel-tabs .pane-focus .ui-icon {width:14px;height:14px;}
+.workspace-panel-tabs .pane-focus.is-on .ui-icon {-webkit-mask-image:url(icons/compress.svg);mask-image:url(icons/compress.svg);}
+.analysis-workspace.focus-left .workspace-panes {grid-template-columns:minmax(0,1fr) 0 0;}
+.analysis-workspace.focus-right .workspace-panes {grid-template-columns:0 0 minmax(0,1fr);}
+.analysis-workspace.focus-left #workspace-right,.analysis-workspace.focus-right #workspace-left,
+.analysis-workspace.focus-left .pane-divider,.analysis-workspace.focus-right .pane-divider {visibility:hidden;overflow:hidden;pointer-events:none;}
+
+/* Dialog forms: Shiny gives inputs a fixed 300 px width, which overflows narrow grids. */
+.modal-body .shiny-input-container {width:100%!important;max-width:100%;}
+.modal-body .form-group {margin-bottom:12px;}
+.bulk-row > * {min-width:0;}
+.bulk-row .form-control {width:100%;}
+.modal-body .admin-help {margin-top:4px;}
+
+/* ---- Account management page: same flat look as the workspace ---- */
+body:has(.auth-admin) {background:var(--t-chrome);}
+.auth-admin {max-width:1100px;margin:24px auto;padding:22px 26px;box-shadow:none;}
+.auth-admin h2 {font-size:22px;font-weight:400;margin:0 0 2px;}
+.auth-admin h3 {font-size:17px;font-weight:600;margin:0;}
+.auth-admin .admin-heading {margin-bottom:14px;}
+.auth-admin .admin-heading p,.auth-admin .admin-help {color:var(--t-mute);font-size:14px;}
+.auth-admin .nav-tabs {border-bottom:1px solid var(--t-line);margin-bottom:6px;}
+.auth-admin .nav-tabs > li > a {color:var(--t-mute);padding:8px 16px;border:0;border-top:3px solid transparent;border-radius:0;margin-right:2px;background:var(--t-idle);}
+.auth-admin .nav-tabs > li > a:hover {background:var(--t-hover);color:var(--t-text);}
+.auth-admin .nav-tabs > li.active > a,.auth-admin .nav-tabs > li.active > a:hover {color:var(--t-text);background:var(--t-pane);
+  border:1px solid var(--t-line);border-top:3px solid var(--t-ac);border-bottom-color:var(--t-pane);font-weight:500;}
+.auth-admin .admin-list-heading {margin:14px 0 12px;}
+.auth-admin .admin-table-wrap {border-radius:0;}
+.auth-admin .admin-account-table th {font-size:13px;font-weight:500;padding:8px 14px;border-bottom:1px solid var(--t-line);}
+.auth-admin .admin-account-table td {padding:10px 14px;}
+.auth-admin .admin-row-button.btn {border:1px solid var(--t-line);border-radius:0;background:var(--t-tabbg);color:var(--t-text);padding:5px 12px;font-size:14px;}
+.auth-admin .admin-row-button.btn:hover {background:var(--t-hover);border-color:var(--t-ac);}
+.auth-admin .admin-row-button.account-disable {color:#a4262c;}
+.auth-admin .admin-row-button.account-enable {color:var(--t-ac);}
+.auth-admin .account-status.active {color:#107c10;}
+.auth-admin .account-status.inactive {color:var(--t-mute);}
+.auth-admin .admin-heading-actions .btn {border-radius:0;font-size:14px;padding:5px 14px;}
+.auth-admin .admin-password-form {padding-top:14px;}
+.auth-admin .admin-password-form .form-control {max-width:360px;}
+.auth-credentials {border-radius:0;border-left:3px solid var(--t-ac);}
+
+.auth-focus .landing-credit .landing-rights {font-size:12px;margin-top:6px;opacity:.85;}
+
+/* Report made of several small tables (ANOVA): one block per dependent variable */
+.report-table-block {margin:0 0 18px;}
+.report-table-block .secondary-table-title {margin:16px 0 6px;font-size:15px;}
+.report-html-wrap {overflow-x:auto;}
+.report-html-table {border-collapse:collapse;min-width:60%;font-size:14px;font-variant-numeric:tabular-nums;}
+.report-html-table th {text-align:left;font-weight:500;padding:5px 12px;background:var(--t-tabbg);border:1px solid var(--t-line);white-space:nowrap;}
+.report-html-table td {padding:4px 12px;border:1px solid var(--t-line);white-space:nowrap;}
+.report-html-table td.num {text-align:right;}
+html[data-theme="paper"] .report-html-table {border-top:1.5px solid var(--t-text);border-bottom:1.5px solid var(--t-text);}
+html[data-theme="paper"] .report-html-table th {background:transparent;border:0;border-bottom:1px solid var(--t-text);}
+html[data-theme="paper"] .report-html-table td {border:0;}
+.report-html-table tbody tr:hover td {background:var(--t-hover);}

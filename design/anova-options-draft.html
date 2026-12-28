@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WijaiKrub — Visual Draft: ANOVA Options (jDMRT Style)</title>
+<style>
+  :root {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Thai", "Thonburi", system-ui, sans-serif;
+    --app-accent: #6D28D9;
+    --app-accent-tint: rgba(124, 58, 237, 0.10);
+    --gold-bg: #FEF3C7;
+    --gold-border: #EAB308;
+    --gold-ink: #78350F;
+    --canvas-bg: #ECEFF5;
+    --panel-bg: #FCFDFE;
+    --paper-bg: #FFFFFF;
+    --ink: #1E2430;
+    --ink-muted: #5C667A;
+    --ink-faint: #8C95A6;
+    --line: rgba(15, 23, 42, 0.09);
+    --hover-bg: rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: var(--font-ui); font-size: 13.5px;
+    color: var(--ink); background: var(--canvas-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    display: grid; grid-template-columns: 380px 1fr; gap: 12px;
+    height: 100vh; padding: 14px;
+  }
+
+  .card {
+    background: var(--paper-bg); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .card-head {
+    padding: 8px 12px; background: rgba(246, 248, 251, 0.78);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab-pill {
+    height: 30px; padding: 0 12px; border-radius: 9px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--ink-muted); font: 600 13px/1 var(--font-ui);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab-pill.is-active {
+    background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink);
+  }
+
+  .card-body {
+    flex: 1 1 auto; overflow-y: auto; padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .method-title { font-size: 16px; font-weight: 700; color: var(--app-accent); }
+  .hint { font-size: 12px; color: var(--ink-muted); margin: 0; }
+
+  /* Variable assignment summary */
+  .var-group {
+    border: 1px solid var(--line); border-radius: 11px;
+    padding: 10px 12px; background: #FAFBFD;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .var-row { display: flex; flex-direction: column; gap: 4px; }
+  .var-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); display: flex; align-items: center; gap: 6px; }
+  .badge-new {
+    font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+    background: var(--app-accent-tint); color: var(--app-accent);
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+    padding: 4px 10px; border-radius: 999px;
+    background: #FFFFFF; border: 1px solid var(--line);
+    font-size: 12.5px; font-weight: 600; color: var(--ink);
+  }
+
+  /* jDMRT-style collapsible option sections */
+  details.opt-box {
+    border: 1px solid var(--line); border-radius: 11px;
+    background: #FFFFFF; overflow: hidden;
+  }
+  details.opt-box summary {
+    padding: 9px 12px; cursor: pointer; list-style: none;
+    background: #F7F9FC; border-bottom: 1px solid transparent;
+    font-size: 13px; font-weight: 600; color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between;
+    user-select: none;
+  }
+  details.opt-box[open] summary { border-bottom-color: var(--line); }
+  details.opt-box summary::after { content: "∨"; font-size: 11px; color: var(--ink-faint); transition: transform 0.15s; }
+  details.opt-box[open] summary::after { transform: rotate(180deg); }
+  .opt-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
+
+  .radio-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .radio-btn {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: #FFFFFF; color: var(--ink); font: 500 12.5px/1.2 var(--font-ui);
+    cursor: pointer; text-align: left; display: flex; align-items: center; gap: 6px;
+  }
+  .radio-btn.is-active {
+    background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink); font-weight: 600;
+  }
+
+  label.chk {
+    display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+    font-size: 13px; line-height: 1.4; color: var(--ink);
+  }
+  label.chk input { margin-top: 2px; accent-color: var(--app-accent); }
+  label.chk.is-disabled { opacity: 0.45; cursor: not-allowed; }
+  .sub-opts {
+    margin-left: 20px; padding-left: 10px; border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+
+  /* Report side */
+  .report-body { padding: 24px 30px; gap: 22px; }
+  .table-block { display: flex; flex-direction: column; gap: 8px; }
+  .table-title { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .stat-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .stat-table thead th {
+    border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink);
+    padding: 8px 10px; text-align: left; font-weight: 600;
+  }
+  .stat-table thead th.num, .stat-table tbody td.num { text-align: right; }
+  .stat-table tbody td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .stat-table tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+  .stat-table sup { color: var(--app-accent); font-weight: 700; margin-left: 2px; }
+  .note { font-size: 12px; color: var(--ink-muted); margin: 0; line-height: 1.5; }
+
+  .empty-banner {
+    padding: 10px 13px; border-radius: 9px;
+    background: #F8F9FB; border: 1px solid var(--line);
+    font-size: 12.5px; color: var(--ink-muted);
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- LEFT: Settings Panel (jDMRT-inspired options) -->
+  <section class="card">
+    <div class="card-head">
+      <span class="tab-pill is-active">ตั้งค่าการวิเคราะห์</span>
+      <span class="tab-pill">ข้อมูล</span>
+    </div>
+    <div class="card-body">
+      <div class="method-title">One-way ANOVA</div>
+
+      <div class="var-group">
+        <div class="var-row">
+          <div class="var-label">ตัวแปรตาม · หลายตัวได้</div>
+          <span class="chip">ความชอบโดยรวม</span>
+        </div>
+        <div class="var-row">
+          <div class="var-label">ตัวแปรต้น <span class="badge-new">เปลี่ยนชื่อจาก ตัวแปรสิ่งทดลอง</span></div>
+          <span class="chip">สูตรทดลอง</span>
+        </div>
+      </div>
+
+      <!-- Collapsible Section 1: Post Hoc Tests (jDMRT style) -->
+      <details class="opt-box" open>
+        <summary>การเปรียบเทียบค่าเฉลี่ยรายคู่ (Post Hoc)</summary>
+        <div class="opt-body">
+          <div class="radio-row" id="posthoc-radios">
+            <button type="button" class="radio-btn is-active" data-ph="none">ไม่เปรียบเทียบ</button>
+            <button type="button" class="radio-btn" data-ph="DMRT">DMRT</button>
+            <button type="button" class="radio-btn" data-ph="LSD">LSD</button>
+            <button type="button" class="radio-btn" data-ph="HSD">Tukey HSD</button>
+          </div>
+          <div class="sub-opts" id="posthoc-sub">
+            <label class="chk is-disabled" id="lbl-sig">
+              <input type="checkbox" id="chk-sig" checked disabled />
+              <span>แสดงอักษรกำกับเฉพาะเมื่อ F-test มีนัยสำคัญ (p ≤ 0.05)</span>
+            </label>
+            <label class="chk is-disabled" id="lbl-ph-cld">
+              <input type="checkbox" id="chk-ph-cld" checked disabled />
+              <span>ตารางกลุ่มอักษร (a, b, c)</span>
+            </label>
+            <label class="chk is-disabled" id="lbl-ph-desc" style="margin-left:20px;">
+              <input type="checkbox" id="chk-ph-desc" checked disabled />
+              <span>แสดง N และ S.D. ในตารางกลุ่มอักษร</span>
+            </label>
+            <label class="chk is-disabled" id="lbl-ph-matrix">
+              <input type="checkbox" id="chk-ph-matrix" checked disabled />
+              <span>ตารางเมทริกซ์เปรียบเทียบรายคู่ (มาตรฐานวิทยานิพนธ์ไทย)</span>
+            </label>
+            <label class="chk is-disabled" id="lbl-ph-pval" style="margin-left:20px;">
+              <input type="checkbox" id="chk-ph-pval" checked disabled />
+              <span>แสดงค่า p-value ในช่องเมทริกซ์</span>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Collapsible Section 2: Additional / Descriptive Report Tables (OFF by default, like jDMRT) -->
+      <details class="opt-box" open>
+        <summary>ตารางเพิ่มเติมและรายงาน (ไม่บังคับ)</summary>
+        <div class="opt-body">
+          <label class="chk">
+            <input type="checkbox" id="chk-desc-table" />
+            <span>ตารางสถิติเชิงพรรณนา / รายงาน (Mean ± S.D. พร้อมอักษรกำกับ)</span>
+          </label>
+          <p class="hint">ค่าเริ่มต้นจะแสดงเฉพาะตาราง ANOVA · ติ๊กเลือกเมื่อต้องการตาราง Mean ± S.D. เพิ่มเติมในรายงานและไฟล์ Word/PDF</p>
+        </div>
+      </details>
+
+      <div class="empty-banner">
+        <strong>ลองคลิกทดสอบ:</strong> ติ๊ก "ตารางสถิติเชิงพรรณนา / รายงาน" หรือเลือก DMRT เพื่อดูตารางทางขวาอัปเดตทันที
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: Report Panel -->
+  <section class="card">
+    <div class="card-head">
+      <span class="tab-pill is-active">รายงาน</span>
+      <span class="tab-pill">R code &amp; output</span>
+    </div>
+    <div class="card-body report-body">
+
+      <!-- 1. ANOVA Table (ALWAYS shown by default) -->
+      <div class="table-block">
+        <div class="table-title">ตารางที่ 1 การวิเคราะห์ความแปรปรวน (ANOVA) — ความชอบโดยรวม</div>
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>แหล่งความแปรปรวน</th>
+              <th class="num">df</th>
+              <th class="num">SS</th>
+              <th class="num">MS</th>
+              <th class="num">F</th>
+              <th class="num">p-value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>สูตรทดลอง (ตัวแปรต้น)</td><td class="num">2</td><td class="num">12.08</td><td class="num">6.04</td><td class="num">68.42</td><td class="num">&lt; 0.001</td></tr>
+            <tr><td>ความคลาดเคลื่อน (Error)</td><td class="num">15</td><td class="num">1.32</td><td class="num">0.09</td><td class="num"></td><td class="num"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2. Post Hoc Table (ONLY shown when a post-hoc method is selected) -->
+      <div class="table-block" id="block-posthoc" hidden>
+        <div class="table-title" id="posthoc-title">การเปรียบเทียบค่าเฉลี่ยรายคู่ (DMRT) — สูตรทดลอง</div>
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>สูตรทดลอง</th>
+              <th class="num ph-desc-col">N</th>
+              <th class="num ph-desc-col">S.D.</th>
+              <th class="num">Mean</th>
+              <th class="num">กลุ่ม</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>สูตร C (สมุนไพร)</td><td class="num ph-desc-col">6</td><td class="num ph-desc-col">0.14</td><td class="num">8.60</td><td class="num"><strong>a</strong></td></tr>
+            <tr><td>สูตร B (ลดน้ำตาล)</td><td class="num ph-desc-col">6</td><td class="num ph-desc-col">0.21</td><td class="num">7.75</td><td class="num"><strong>b</strong></td></tr>
+            <tr><td>สูตร A (ควบคุม)</td><td class="num ph-desc-col">6</td><td class="num ph-desc-col">0.28</td><td class="num">6.60</td><td class="num"><strong>c</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2b. Pairwise Comparison Matrix (Thai Thesis Standard: Mean diff + optional p-value) -->
+      <div class="table-block" id="block-matrix" hidden>
+        <div class="table-title" id="matrix-title">ตารางเมทริกซ์เปรียบเทียบค่าเฉลี่ยรายคู่ (DMRT) — สูตรทดลอง</div>
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>สูตรทดลอง</th>
+              <th class="num"><em>X̄</em></th>
+              <th class="num">สูตร A (ควบคุม)</th>
+              <th class="num">สูตร B (ลดน้ำตาล)</th>
+              <th class="num">สูตร C (สมุนไพร)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>สูตร A (ควบคุม)</td>
+              <td class="num">6.60</td>
+              <td class="num">—</td>
+              <td class="num">-1.15*<span class="mtx-p"><br><small style="color:var(--ink-muted);">(p &lt; .001)</small></span></td>
+              <td class="num">-2.00*<span class="mtx-p"><br><small style="color:var(--ink-muted);">(p &lt; .001)</small></span></td>
+            </tr>
+            <tr>
+              <td>สูตร B (ลดน้ำตาล)</td>
+              <td class="num">7.75</td>
+              <td class="num"></td>
+              <td class="num">—</td>
+              <td class="num">-0.85*<span class="mtx-p"><br><small style="color:var(--ink-muted);">(p &lt; .001)</small></span></td>
+            </tr>
+            <tr>
+              <td>สูตร C (สมุนไพร)</td>
+              <td class="num">8.60</td>
+              <td class="num"></td>
+              <td class="num"></td>
+              <td class="num">—</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">หมายเหตุ: ค่าในตารางคือผลต่างของค่าเฉลี่ย (แถว − คอลัมน์) · * p &lt; .05</p>
+      </div>
+
+      <!-- 3. Descriptive / Mean ± S.D. Report Table (ONLY shown when user checks the option!) -->
+      <div class="table-block" id="block-desc" hidden>
+        <div class="table-title">ตารางสถิติเชิงพรรณนา / รายงาน (Mean ± S.D.)</div>
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>คุณลักษณะ</th>
+              <th class="num">สูตร A (ควบคุม)</th>
+              <th class="num">สูตร B (ลดน้ำตาล)</th>
+              <th class="num">สูตร C (สมุนไพร)</th>
+              <th class="num">F</th>
+              <th class="num">p-value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ความชอบโดยรวม</td>
+              <td class="num">6.60 ± 0.28<sup class="ph-sup" hidden>c</sup></td>
+              <td class="num">7.75 ± 0.21<sup class="ph-sup" hidden>b</sup></td>
+              <td class="num">8.60 ± 0.14<sup class="ph-sup" hidden>a</sup></td>
+              <td class="num">68.42</td>
+              <td class="num">&lt; 0.001</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note" id="desc-note">หมายเหตุ: แสดงค่าเฉลี่ย ± ส่วนเบี่ยงเบนมาตรฐาน (n = 6 ต่อกลุ่ม)</p>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<script>
+  let posthoc = 'none';
+  const chkSig = document.getElementById('chk-sig');
+  const chkPhCld = document.getElementById('chk-ph-cld');
+  const chkPhDesc = document.getElementById('chk-ph-desc');
+  const chkPhMatrix = document.getElementById('chk-ph-matrix');
+  const chkPhPval = document.getElementById('chk-ph-pval');
+  const chkDescTable = document.getElementById('chk-desc-table');
+  const lblSig = document.getElementById('lbl-sig');
+  const lblPhCld = document.getElementById('lbl-ph-cld');
+  const lblPhDesc = document.getElementById('lbl-ph-desc');
+  const lblPhMatrix = document.getElementById('lbl-ph-matrix');
+  const lblPhPval = document.getElementById('lbl-ph-pval');
+  const blockPosthoc = document.getElementById('block-posthoc');
+  const blockMatrix = document.getElementById('block-matrix');
+  const blockDesc = document.getElementById('block-desc');
+
+  function sync() {
+    const hasPh = posthoc !== 'none';
+    const setDis = (chk, lbl, dis) => { chk.disabled = dis; lbl.classList.toggle('is-disabled', dis); };
+    setDis(chkSig, lblSig, !hasPh);
+    setDis(chkPhCld, lblPhCld, !hasPh);
+    setDis(chkPhDesc, lblPhDesc, !hasPh || !chkPhCld.checked);
+    setDis(chkPhMatrix, lblPhMatrix, !hasPh);
+    setDis(chkPhPval, lblPhPval, !hasPh || !chkPhMatrix.checked);
+
+    blockPosthoc.hidden = !hasPh || !chkPhCld.checked;
+    document.getElementById('posthoc-title').textContent = `การเปรียบเทียบค่าเฉลี่ยรายคู่ (${posthoc}) — สูตรทดลอง`;
+    document.querySelectorAll('.ph-desc-col').forEach(el => { el.hidden = !chkPhDesc.checked; });
+
+    blockMatrix.hidden = !hasPh || !chkPhMatrix.checked;
+    document.getElementById('matrix-title').textContent = `ตารางเมทริกซ์เปรียบเทียบค่าเฉลี่ยรายคู่ (${posthoc}) — สูตรทดลอง`;
+    document.querySelectorAll('.mtx-p').forEach(el => { el.hidden = !chkPhPval.checked; });
+
+    blockDesc.hidden = !chkDescTable.checked;
+    document.querySelectorAll('.ph-sup').forEach(el => { el.hidden = !hasPh; });
+    document.getElementById('desc-note').textContent = hasPh
+      ? `หมายเหตุ: ค่าเฉลี่ย ± ส่วนเบี่ยงเบนมาตรฐาน (n = 6 ต่อกลุ่ม) ตัวอักษรยกกำลังที่ต่างกันในแนวนอนแสดงความแตกต่างอย่างมีนัยสำคัญที่ระดับ 0.05 ด้วยวิธี ${posthoc}`
+      : 'หมายเหตุ: แสดงค่าเฉลี่ย ± ส่วนเบี่ยงเบนมาตรฐาน (n = 6 ต่อกลุ่ม)';
+  }
+
+  document.querySelectorAll('#posthoc-radios .radio-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#posthoc-radios .radio-btn').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      posthoc = btn.dataset.ph;
+      sync();
+    });
+  });
+  [chkPhCld, chkPhDesc, chkPhMatrix, chkPhPval, chkDescTable].forEach(el => el.addEventListener('change', sync));
+  sync();
+</script>
+</body>
+</html>

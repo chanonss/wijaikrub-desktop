@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WijaiKrub — Visual Draft: Categorized Settings Panel (jamovi Style)</title>
+<style>
+  :root {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Thai", "Thonburi", system-ui, sans-serif;
+    --app-accent: #6D28D9;
+    --app-accent-tint: rgba(124, 58, 237, 0.10);
+    --gold-bg: #FEF3C7;
+    --gold-border: #EAB308;
+    --gold-ink: #78350F;
+    --canvas-bg: #ECEFF5;
+    --paper-bg: #FFFFFF;
+    --ink: #1E2430;
+    --ink-muted: #5C667A;
+    --ink-faint: #8C95A6;
+    --line: rgba(15, 23, 42, 0.09);
+    --hover-bg: rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100vh;
+    font-family: var(--font-ui); font-size: 13px; color: var(--ink);
+    background: var(--canvas-bg); -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1120px; margin: 0 auto; padding: 18px 20px 28px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  /* Demo method switcher bar */
+  .demo-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; background: #fff; border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 4px 16px rgba(15,23,42,0.05);
+  }
+  .demo-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .demo-pill {
+    height: 30px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px;
+    background: #F6F8FB; color: var(--ink-muted); font: 600 12.5px/1 var(--font-ui);
+    cursor: pointer;
+  }
+  .demo-pill.is-active { background: var(--app-accent); border-color: var(--app-accent); color: #fff; }
+
+  .layout { display: grid; grid-template-columns: 470px 1fr; gap: 14px; align-items: start; }
+
+  /* Left Settings Panel Card */
+  .panel {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(15,23,42,0.07); overflow: hidden;
+  }
+  .panel-head {
+    padding: 8px 10px; background: rgba(246,248,251,0.8);
+    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 6px;
+  }
+  .tab-pill {
+    height: 30px; padding: 0 12px; border-radius: 9px; border: 1px solid transparent;
+    font: 600 12.5px/1 var(--font-ui); color: var(--ink-muted);
+    display: inline-flex; align-items: center;
+  }
+  .tab-pill.is-active { background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink); }
+
+  .panel-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Compact method header row */
+  .method-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .method-name { font-size: 15px; font-weight: 700; color: var(--app-accent); }
+  .file-chip {
+    font-size: 11.5px; color: var(--ink-muted); background: #F3F5F9;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
+  }
+
+  /* Compact segmented toggle (for Descriptives layout) */
+  .seg-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    padding: 3px; background: #F3F5F9; border: 1px solid var(--line); border-radius: 10px;
+  }
+  .seg-opt {
+    height: 28px; border: 1px solid transparent; border-radius: 7px;
+    background: transparent; color: var(--ink-muted); font: 600 12px/1 var(--font-ui);
+    cursor: pointer;
+  }
+  .seg-opt.is-active { background: #fff; border-color: var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+  /* Compact variable picker mockup */
+  .picker-mock {
+    display: grid; grid-template-columns: 1fr 26px 1fr; gap: 8px; align-items: start;
+  }
+  .var-box {
+    border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px;
+    background: #FAFBFD; min-height: 92px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .var-box-title { font-size: 11.5px; font-weight: 600; color: var(--ink-muted); margin-bottom: 2px; }
+  .var-chip {
+    font-size: 12px; padding: 4px 8px; border-radius: 7px;
+    background: #fff; border: 1px solid var(--line); display: flex; justify-content: space-between;
+  }
+  .var-chip.assigned { background: var(--app-accent-tint); border-color: transparent; color: var(--app-accent); font-weight: 600; }
+  .arrow-mid {
+    margin-top: 28px; width: 26px; height: 26px; border-radius: 7px;
+    border: 1px solid var(--line); background: #F6F8FB; color: var(--ink-muted);
+    display: grid; place-content: center;
+  }
+
+  /* jamovi-style CollapseBox sections */
+  details.sec {
+    border: 1px solid var(--line); border-radius: 11px; background: #fff; overflow: hidden;
+  }
+  details.sec > summary {
+    padding: 8px 12px; background: #F6F8FB; cursor: pointer; list-style: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; font-weight: 700; color: var(--ink); user-select: none;
+    border-bottom: 1px solid transparent;
+  }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec[open] > summary { border-bottom-color: var(--line); }
+  .sum-right { display: inline-flex; align-items: center; gap: 8px; }
+  .sum-chev { font-size: 10.5px; color: var(--ink-faint); transition: transform 0.15s; }
+  details.sec[open] .sum-chev { transform: rotate(180deg); }
+
+  .mini-clear {
+    border: 1px solid var(--line); background: #fff; color: var(--ink-muted);
+    border-radius: 6px; padding: 2px 8px; font: 500 11.5px/1.3 var(--font-ui); cursor: pointer;
+  }
+  .mini-clear:hover { background: var(--hover-bg); color: var(--ink); }
+
+  .sec-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  /* 2-column semantic sub-groups inside CollapseBox (jamovi Descriptives pattern) */
+  .subgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .subgroup { display: flex; flex-direction: column; gap: 6px; }
+  .subgroup-title {
+    font-size: 11.5px; font-weight: 700; color: var(--ink-muted);
+    padding-bottom: 4px; border-bottom: 1px solid var(--line);
+  }
+
+  /* Circle radio-style selector */
+  label.circ {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    font-size: 12.5px; color: var(--ink); line-height: 1.3;
+  }
+  label.circ input {
+    -webkit-appearance: none; appearance: none; margin: 0;
+    width: 15px; height: 15px; min-width: 15px; border-radius: 50%;
+    border: 1.5px solid #94A3B8; background: #fff;
+    display: inline-grid; place-content: center; cursor: pointer;
+  }
+  label.circ input::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    transform: scale(0); transition: transform 0.12s;
+  }
+  label.circ input:checked { border-color: var(--app-accent); background: var(--app-accent); }
+  label.circ input:checked::before { transform: scale(1); }
+
+  .privacy-foot {
+    font-size: 11.5px; color: var(--ink-faint); text-align: center;
+    padding-top: 4px;
+  }
+
+  /* Right Explanation Card */
+  .notes-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px 22px; box-shadow: 0 6px 20px rgba(15,23,42,0.05);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .notes-card h2 { margin: 0; font-size: 15px; }
+  .notes-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; color: var(--ink-muted); line-height: 1.55; }
+  .notes-card strong { color: var(--ink); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field-row input, .field-row select {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: 12.5px var(--font-ui);
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="demo-bar">
+    <strong>เลือกดูตัวอย่างการจัดหมวดหมู่แผงตั้งค่า (สไตล์ jamovi):</strong>
+    <div class="demo-pills">
+      <button class="demo-pill is-active" data-view="desc">Descriptives</button>
+      <button class="demo-pill" data-view="ttest">Independent t-test</button>
+      <button class="demo-pill" data-view="anova">One-way / RCBD ANOVA</button>
+      <button class="demo-pill" data-view="penalty">Penalty (JAR)</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: Redesigned Settings Panel -->
+    <section class="panel">
+      <div class="panel-head">
+        <span class="tab-pill is-active">ตั้งค่าการวิเคราะห์</span>
+        <span class="tab-pill">ตัวแปร</span>
+        <span class="tab-pill">ข้อมูล</span>
+      </div>
+
+      <!-- 1. DESCRIPTIVES -->
+      <div class="panel-body" data-pane="desc">
+        <div class="method-bar">
+          <span class="method-name">สถิติเชิงพรรณนา (Descriptives)</span>
+          <span class="file-chip">A4 ข้อมูลดิบ.xlsx · 120 แถว</span>
+        </div>
+
+        <div class="seg-row">
+          <button class="seg-opt is-active">แยกตามคอลัมน์ (Wide)</button>
+          <button class="seg-opt">จัดกลุ่มตามหมวดหมู่ (Long)</button>
+        </div>
+
+        <div class="picker-mock">
+          <div class="var-box">
+            <div class="var-box-title">ตัวแปรในข้อมูล</div>
+            <div class="var-chip">คนที่</div>
+            <div class="var-chip">เพศ</div>
+            <div class="var-chip">อายุ</div>
+          </div>
+          <div class="arrow-mid">→</div>
+          <div class="var-box">
+            <div class="var-box-title">ตัวแปรตัวเลข</div>
+            <div class="var-chip assigned">Q2_1 <span>×</span></div>
+          </div>
+        </div>
+
+        <!-- CollapseBox 1: Statistics (4 semantic sub-groups, like jamovi) -->
+        <details class="sec" open>
+          <summary>
+            <span>สถิติที่ต้องการ (Statistics)</span>
+            <span class="sum-right">
+              <button type="button" class="mini-clear" onclick="event.preventDefault(); clearDesc()">ล้างทั้งหมด</button>
+              <span class="sum-chev">∨</span>
+            </span>
+          </summary>
+          <div class="sec-body">
+            <div class="subgrid" id="desc-stats-grid">
+              <div class="subgroup">
+                <div class="subgroup-title">ขนาดตัวอย่างและความถี่</div>
+                <label class="circ"><input type="checkbox" checked />จำนวนข้อมูล (n)</label>
+                <label class="circ"><input type="checkbox" />ความถี่และร้อยละ</label>
+              </div>
+              <div class="subgroup">
+                <div class="subgroup-title">แนวโน้มเข้าสู่ส่วนกลาง</div>
+                <label class="circ"><input type="checkbox" checked />ค่าเฉลี่ย (Mean)</label>
+                <label class="circ"><input type="checkbox" />มัธยฐาน (Median)</label>
+              </div>
+              <div class="subgroup">
+                <div class="subgroup-title">การกระจาย (Dispersion)</div>
+                <label class="circ"><input type="checkbox" checked />ส่วนเบี่ยงเบนมาตรฐาน (S.D.)</label>
+                <label class="circ"><input type="checkbox" />พิสัยระหว่างควอไทล์ (IQR)</label>
+                <label class="circ"><input type="checkbox" checked />ค่าต่ำสุด (Min)</label>
+                <label class="circ"><input type="checkbox" checked />ค่าสูงสุด (Max)</label>
+              </div>
+              <div class="subgroup">
+                <div class="subgroup-title">การแจกแจง (Distribution)</div>
+                <label class="circ"><input type="checkbox" />ความเบ้ (Skewness)</label>
+                <label class="circ"><input type="checkbox" />ความโด่งส่วนเกิน (Kurtosis)</label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- CollapseBox 2: Plots (collapsed by default or compact) -->
+        <details class="sec" open>
+          <summary>
+            <span>แผนภาพ (Plots)</span>
+            <span class="sum-right"><span class="sum-chev">∨</span></span>
+          </summary>
+          <div class="sec-body">
+            <div class="subgrid" id="desc-plots-grid">
+              <label class="circ"><input type="checkbox" checked />ฮิสโตแกรม (Histogram)</label>
+              <label class="circ"><input type="checkbox" checked />แผนภาพกล่อง (Boxplot)</label>
+            </div>
+          </div>
+        </details>
+
+        <div class="privacy-foot">ประมวลผลบนเครื่องของคุณ 100% · ไม่มีการส่งข้อมูลออกนอกเครื่อง</div>
+      </div>
+
+      <!-- 2. INDEPENDENT T-TEST -->
+      <div class="panel-body" data-pane="ttest" hidden>
+        <div class="method-bar">
+          <span class="method-name">Independent-sample t-test</span>
+          <span class="file-chip">A4 ข้อมูลดิบ.xlsx · 120 แถว</span>
+        </div>
+        <div class="picker-mock">
+          <div class="var-box"><div class="var-box-title">ตัวแปรในข้อมูล</div><div class="var-chip">อายุ</div><div class="var-chip">Q2_2</div></div>
+          <div class="arrow-mid">→</div>
+          <div class="var-box">
+            <div class="var-box-title">ตัวแปรตาม</div>
+            <div class="var-chip assigned">Q2_1 <span>×</span></div>
+            <div class="var-box-title" style="margin-top:4px;">ตัวแปรกลุ่ม (2 กลุ่ม)</div>
+            <div class="var-chip assigned">เพศ <span>×</span></div>
+          </div>
+        </div>
+        <details class="sec" open>
+          <summary><span>การทดสอบและสมมติฐาน (Tests &amp; Hypothesis)</span><span class="sum-chev">∨</span></summary>
+          <div class="sec-body">
+            <div class="subgrid">
+              <div class="subgroup">
+                <div class="subgroup-title">วิธีทดสอบ</div>
+                <label class="circ"><input type="radio" name="tt_v" checked />Welch's t-test (ค่าเริ่มต้น)</label>
+                <label class="circ"><input type="radio" name="tt_v" />Student's t-test (ความแปรปรวนเท่ากัน)</label>
+              </div>
+              <div class="subgroup">
+                <div class="subgroup-title">สมมติฐานทางเลือก</div>
+                <label class="circ"><input type="radio" name="tt_h" checked />กลุ่ม 1 ≠ กลุ่ม 2</label>
+                <label class="circ"><input type="radio" name="tt_h" />กลุ่ม 1 &gt; กลุ่ม 2</label>
+                <label class="circ"><input type="radio" name="tt_h" />กลุ่ม 1 &lt; กลุ่ม 2</label>
+              </div>
+            </div>
+          </div>
+        </details>
+        <div class="privacy-foot">ประมวลผลบนเครื่องของคุณ 100% · ไม่มีการส่งข้อมูลออกนอกเครื่อง</div>
+      </div>
+
+      <!-- 3. ANOVA -->
+      <div class="panel-body" data-pane="anova" hidden>
+        <div class="method-bar">
+          <span class="method-name">One-way ANOVA</span>
+          <span class="file-chip">A4 ข้อมูลดิบ.xlsx · 120 แถว</span>
+        </div>
+        <div class="picker-mock">
+          <div class="var-box"><div class="var-box-title">ตัวแปรในข้อมูล</div><div class="var-chip">เพศ</div><div class="var-chip">Q2_2</div></div>
+          <div class="arrow-mid">→</div>
+          <div class="var-box">
+            <div class="var-box-title">ตัวแปรตาม</div>
+            <div class="var-chip assigned">Q2_1 <span>×</span></div>
+            <div class="var-box-title" style="margin-top:4px;">ตัวแปรต้น</div>
+            <div class="var-chip assigned">อายุ <span>×</span></div>
+          </div>
+        </div>
+        <details class="sec" open>
+          <summary><span>การเปรียบเทียบค่าเฉลี่ยรายคู่ (Post Hoc)</span><span class="sum-chev">∨</span></summary>
+          <div class="sec-body">
+            <div class="subgrid">
+              <div class="subgroup">
+                <div class="subgroup-title">วิธีเปรียบเทียบ</div>
+                <label class="circ"><input type="radio" name="ph" />ไม่เปรียบเทียบ</label>
+                <label class="circ"><input type="radio" name="ph" />Duncan (DMRT)</label>
+                <label class="circ"><input type="radio" name="ph" checked />LSD</label>
+                <label class="circ"><input type="radio" name="ph" />Tukey HSD</label>
+              </div>
+              <div class="subgroup">
+                <div class="subgroup-title">รูปแบบตารางผลลัพธ์</div>
+                <label class="circ"><input type="checkbox" />ตารางกลุ่มอักษร (a, b, c)</label>
+                <label class="circ"><input type="checkbox" checked />ตารางเมทริกซ์เปรียบเทียบรายคู่</label>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="sec">
+          <summary><span>ตารางเพิ่มเติมและรายงาน (ไม่บังคับ)</span><span class="sum-chev">∨</span></summary>
+          <div class="sec-body">
+            <label class="circ"><input type="checkbox" />ตารางสถิติเชิงพรรณนา / รายงาน (Mean ± S.D.)</label>
+          </div>
+        </details>
+        <div class="privacy-foot">ประมวลผลบนเครื่องของคุณ 100% · ไม่มีการส่งข้อมูลออกนอกเครื่อง</div>
+      </div>
+
+      <!-- 4. PENALTY (JAR) -->
+      <div class="panel-body" data-pane="penalty" hidden>
+        <div class="method-bar">
+          <span class="method-name">Penalty analysis (JAR)</span>
+          <span class="file-chip">penalty-example.xlsx</span>
+        </div>
+        <details class="sec" open>
+          <summary><span>เกณฑ์และแบบจำลอง (Thresholds &amp; Model)</span><span class="sum-chev">∨</span></summary>
+          <div class="sec-body">
+            <div class="field-row">
+              <div><small style="color:var(--ink-muted)">เกณฑ์ผู้บริโภค (%)</small><input value="20" /></div>
+              <div><small style="color:var(--ink-muted)">เกณฑ์ Mean drop</small><input value="1.0" /></div>
+              <div><small style="color:var(--ink-muted)">ระดับนัยสำคัญ (α)</small><input value="0.05" /></div>
+              <div><small style="color:var(--ink-muted)">แบบจำลอง</small><select><option>Model 1 (ทีละคุณลักษณะ)</option></select></div>
+            </div>
+          </div>
+        </details>
+        <details class="sec">
+          <summary><span>ป้ายชื่อระดับ JAR (Attribute Labels)</span><span class="sum-chev">∨</span></summary>
+          <div class="sec-body"><small style="color:var(--ink-muted)">กำหนดชื่อระดับน้อยเกินไป / มากเกินไปของแต่ละคอลัมน์ JAR</small></div>
+        </details>
+        <details class="sec">
+          <summary><span>ขนาดและความละเอียดแผนภาพ (Plot Size)</span><span class="sum-chev">∨</span></summary>
+          <div class="sec-body">
+            <div class="field-row">
+              <div><small style="color:var(--ink-muted)">ความกว้าง (นิ้ว)</small><input value="7" /></div>
+              <div><small style="color:var(--ink-muted)">ความสูง (นิ้ว)</small><input value="5.2" /></div>
+            </div>
+          </div>
+        </details>
+        <div class="privacy-foot">ประมวลผลบนเครื่องของคุณ 100% · ไม่มีการส่งข้อมูลออกนอกเครื่อง</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Summary of all changes -->
+    <aside class="notes-card">
+      <h2>สรุปการปรับปรุงแผงตั้งค่า (ตามโครงสร้าง jamovi)</h2>
+      <ul>
+        <li><strong>ลดความรกด้านบน:</strong> รวมชื่อวิธีวิเคราะห์ + ชื่อไฟล์ไว้ในแถวหัวข้อเดียวที่กะทัดรัด (แทนกล่องเขียวใหญ่ด้านบน) เพื่อให้พื้นที่เลือกตัวแปรและหมวดหมู่ตัวเลือกเห็นได้ทันทีโดยไม่ต้องเลื่อน</li>
+        <li><strong>แบ่งหมวดหมู่ด้วยกล่องพับได้ (CollapseBox):</strong> ใช้รูปแบบเดียวกันทุกวิธีวิเคราะห์ — หมวดหลักเปิดไว้ หมวดรองพับไว้เป็นค่าเริ่มต้น</li>
+        <li><strong>Descriptives แยกเป็น 4 หมวดย่อยแบบ jamovi:</strong> แทนที่จะเรียง 10 รายการยาวเป็นแถวเดียว แยกชัดเป็น <em>ขนาดตัวอย่างและความถี่</em>, <em>แนวโน้มเข้าสู่ส่วนกลาง</em>, <em>การกระจาย</em>, <em>การแจกแจง</em> ในตาราง 2 คอลัมน์ พร้อมปุ่ม <strong>ล้างทั้งหมด</strong> บนหัวข้อ และแยก <strong>แผนภาพ (Plots)</strong> เป็นอีกหมวดชัดเจน</li>
+        <li><strong>t-test &amp; ANOVA จัดเป็น 2 คอลัมน์ในกล่องเดียว:</strong> ซ้ายเลือกวิธีทดสอบ ขวาเลือกสมมติฐานหรือรูปแบบตารางผลลัพธ์ ดูง่ายและสั้นลงครึ่งหนึ่ง</li>
+        <li><strong>Penalty (JAR) พับส่วนรอง:</strong> ซ่อน <em>ป้ายชื่อระดับ</em> และ <em>ขนาดแผนภาพ</em> ไว้ใน CollapseBox ที่พับอยู่เป็นค่าเริ่มต้น</li>
+        <li><strong>ปุ่มเลือกแบบวงกลม (Circle) ทุกหมวด</strong> และย่อข้อความความเป็นส่วนตัวเป็นบรรทัดจางๆ ด้านล่าง (รายละเอียดเต็มอยู่ในหน้า "เกี่ยวกับ WijaiKrub")</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.demo-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.demo-pill').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const v = btn.dataset.view;
+      document.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== v; });
+    });
+  });
+  function clearDesc() {
+    document.querySelectorAll('#desc-stats-grid input, #desc-plots-grid input').forEach(i => { i.checked = false; });
+  }
+</script>
+</body>
+</html>

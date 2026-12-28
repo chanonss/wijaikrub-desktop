@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WijaiKrub — Visual Draft: Variables &amp; Data (Inspired by jamovi)</title>
+<style>
+  :root {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Thai", "Thonburi", system-ui, sans-serif;
+    --app-accent: #6D28D9;
+    --app-accent-tint: rgba(124, 58, 237, 0.10);
+    --gold-bg: #FEF3C7;
+    --gold-border: #EAB308;
+    --gold-ink: #78350F;
+    --hue-blue: #2563EB;
+    --hue-red: #DC2626;
+    --hue-green: #16A34A;
+    --hue-orange: #EA580C;
+    --hue-purple: #7C3AED;
+    --hue-teal: #0D9488;
+    --hue-gold: #D99A00;
+    --canvas-bg: #ECEFF5;
+    --chrome-bg: rgba(246, 248, 251, 0.94);
+    --capsule-bg: rgba(255, 255, 255, 0.96);
+    --panel-bg: #FFFFFF;
+    --ink: #1E2430;
+    --ink-muted: #5C667A;
+    --ink-faint: #8C95A6;
+    --line: rgba(15, 23, 42, 0.09);
+    --hover-bg: rgba(15, 23, 42, 0.05);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: var(--font-ui); font-size: 13px; color: var(--ink);
+    background: var(--canvas-bg); -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-rows: 40px 52px minmax(0, 1fr) 28px;
+    height: 100vh; width: 100vw;
+  }
+
+  /* Row 1: One-bar */
+  .one-bar {
+    display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    background: var(--chrome-bg); user-select: none;
+  }
+  .tab-strip { display: flex; align-items: center; gap: 4px; }
+  .krub-tab {
+    height: 28px; padding: 0 12px 0 8px; border: none; border-radius: 999px;
+    background: transparent; color: var(--ink-muted); font: 500 13px/1 var(--font-ui);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .krub-tab:hover { background: var(--hover-bg); color: var(--ink); }
+  .krub-tab .num {
+    width: 17px; height: 17px; border-radius: 50%; border: 1.2px solid var(--ink-faint);
+    font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .krub-tab.is-active { background: var(--app-accent); color: #fff; box-shadow: 0 2px 8px rgba(109,40,217,0.26); }
+  .krub-tab.is-active .num { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.55); color: #fff; }
+
+  .bar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .file-pill {
+    height: 28px; padding: 0 12px; border-radius: 999px;
+    border: 1.2px solid var(--gold-border); background: #fff;
+    font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .file-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hue-green); }
+  .app-mark { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; }
+
+  /* Row 2: Capsule ribbon */
+  .ribbon-bar {
+    display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+    padding: 6px 14px 8px; background: var(--chrome-bg);
+    border-bottom: 1px solid var(--line); user-select: none;
+  }
+  .capsule {
+    height: 38px; padding: 3px 6px; border-radius: 19px;
+    background: var(--capsule-bg); border: 1px solid var(--line);
+    box-shadow: 0 2px 7px rgba(15,23,42,0.06);
+    display: inline-flex; align-items: center; gap: 2px;
+  }
+  .cap-btn {
+    height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 14px;
+    background: transparent; color: var(--ink); font: 500 13px/1.2 var(--font-ui);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
+  }
+  .cap-btn:hover { background: var(--hover-bg); }
+  .cap-btn.is-selected { background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink); font-weight: 600; }
+
+  .ti { width: 17px; height: 17px; flex: 0 0 17px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .ti-sm { width: 15px; height: 15px; flex: 0 0 15px; }
+  .c-blue { color: var(--hue-blue); } .c-purple { color: var(--hue-purple); }
+  .c-teal { color: var(--hue-teal); } .c-orange { color: var(--hue-orange); }
+  .c-green { color: var(--hue-green); } .c-red { color: var(--hue-red); } .c-gold { color: var(--hue-gold); }
+
+  /* Row 3: Two-pane workspace */
+  .workspace {
+    min-height: 0; display: grid; grid-template-columns: 440px 1fr; gap: 12px; padding: 12px 14px;
+  }
+  .card {
+    background: var(--panel-bg); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.06); display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .card-head {
+    padding: 8px 10px; background: rgba(246,248,251,0.75);
+    border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 6px;
+  }
+  .panel-tab {
+    height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 9px;
+    background: transparent; color: var(--ink-muted); font: 600 13px/1 var(--font-ui);
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .panel-tab:hover { background: var(--hover-bg); color: var(--ink); }
+  .panel-tab.is-active { background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink); }
+
+  .card-body { flex: 1 1 auto; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Variable list (jamovi Variables view) */
+  .var-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .var-table th {
+    text-align: left; padding: 7px 8px; font-size: 12px; font-weight: 600; color: var(--ink-muted);
+    background: #F6F8FB; border-bottom: 1px solid var(--line);
+  }
+  .var-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .var-table tbody tr { cursor: pointer; }
+  .var-table tbody tr:hover td { background: #F8FAFC; }
+  .var-table tbody tr.is-active td { background: #F5F3FF; }
+
+  .m-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  }
+  .m-nom { background: rgba(234, 88, 12, 0.10); color: #C2410C; }
+  .m-ord { background: rgba(13, 148, 136, 0.10); color: #0F766E; }
+  .m-con { background: rgba(37, 99, 235, 0.10); color: #1D4ED8; }
+  .m-fx  { background: rgba(124, 58, 237, 0.11); color: #6D28D9; }
+
+  /* Inspector / Drawer Cards on Right */
+  .editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+  .field input, .field select, .field textarea {
+    padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font: 13px/1.3 var(--font-ui); color: var(--ink); background: #fff; outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--app-accent); }
+
+  .box {
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #FAFBFD;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .box-title { font-size: 13.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+
+  .level-row {
+    display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center;
+    padding: 5px 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  }
+  .code-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    text-align: center; padding: 2px 6px; border-radius: 6px; background: #F1F5F9; color: var(--ink-muted);
+  }
+  .mini-btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink-muted);
+    border-radius: 6px; padding: 3px 7px; font-size: 12px; cursor: pointer;
+  }
+  .mini-btn:hover { background: var(--hover-bg); color: var(--ink); }
+
+  .btn-primary {
+    height: 34px; padding: 0 16px; border: none; border-radius: 9px;
+    background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
+    color: #fff; font: 600 13px/1 var(--font-ui); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+  }
+
+  /* Data grid preview */
+  .data-grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .data-grid th {
+    padding: 7px 10px; background: #F6F8FB; border: 1px solid var(--line); text-align: left; font-weight: 600;
+  }
+  .data-grid td { padding: 6px 10px; border: 1px solid var(--line); }
+  .data-grid tr.filtered-out td { opacity: 0.35; text-decoration: line-through; background: #F8FAFC; }
+
+  .filter-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(22, 163, 74, 0.10); color: #15803D; font-size: 12px; font-weight: 600;
+  }
+
+  .status-bar {
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+    background: #F6F8FB; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-muted);
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ROW 1: ONE-BAR -->
+  <header class="one-bar">
+    <nav class="tab-strip">
+      <button class="krub-tab"><span class="num">1</span><span>หน้าแรก</span></button>
+      <button class="krub-tab is-active"><span class="num">2</span><span>ตัวแปรและข้อมูล</span></button>
+      <button class="krub-tab"><span class="num">3</span><span>วิเคราะห์</span></button>
+      <button class="krub-tab"><span class="num">4</span><span>ส่งออก</span></button>
+      <button class="krub-tab"><span class="num">5</span><span>มุมมอง</span></button>
+    </nav>
+    <div class="bar-right">
+      <div class="file-pill"><span class="dot"></span><span>A4 ข้อมูลดิบ.xlsx</span></div>
+      <img class="app-mark" src="../app/www/wijaikrub-mark.png" alt="WijaiKrub" />
+    </div>
+  </header>
+
+  <!-- ROW 2: NEW "ตัวแปรและข้อมูล" CAPSULE RIBBON -->
+  <section class="ribbon-bar">
+    <div class="capsule">
+      <button class="cap-btn is-selected" data-tool="setup">
+        <svg class="ti c-purple" viewBox="0 0 24 24"><path d="M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg>
+        <span>ตั้งค่าตัวแปร</span>
+      </button>
+      <button class="cap-btn" data-tool="compute">
+        <svg class="ti c-blue" viewBox="0 0 24 24"><path d="M4 3m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 7m0 1a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1z"/><path d="M8 14l0 .01"/><path d="M12 14l0 .01"/><path d="M16 14l0 .01"/></svg>
+        <span>คำนวณตัวแปร (Compute)</span>
+      </button>
+      <button class="cap-btn" data-tool="transform">
+        <svg class="ti c-teal" viewBox="0 0 24 24"><path d="M7 10h14l-4 -4"/><path d="M17 14h-14l4 4"/></svg>
+        <span>แปลงค่า / จัดกลุ่ม (Transform)</span>
+      </button>
+    </div>
+
+    <div class="capsule">
+      <button class="cap-btn" data-tool="filter">
+        <svg class="ti c-orange" viewBox="0 0 24 24"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z"/></svg>
+        <span>ตัวกรองแถว (Filter)</span>
+      </button>
+      <button class="cap-btn" data-tool="data">
+        <svg class="ti c-green" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14z"/><path d="M3 10h18"/><path d="M10 3v18"/></svg>
+        <span>ตารางข้อมูล</span>
+      </button>
+    </div>
+
+    <div class="capsule">
+      <button class="cap-btn">
+        <svg class="ti" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></svg>
+        <span>เลิกทำ</span>
+      </button>
+      <button class="cap-btn">
+        <svg class="ti c-blue" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg>
+        <span>บันทึกข้อมูล .csv</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ROW 3: WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: Variable List (jamovi Variables view) -->
+    <section class="card">
+      <div class="card-head">
+        <button class="panel-tab">ตั้งค่าการวิเคราะห์</button>
+        <button class="panel-tab is-active">ตัวแปร (7)</button>
+        <button class="panel-tab">ข้อมูล (120)</button>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <table class="var-table">
+          <thead>
+            <tr><th>ชื่อตัวแปร</th><th>มาตราการวัด</th><th>รายละเอียด / ระดับ</th></tr>
+          </thead>
+          <tbody>
+            <tr class="is-active" onclick="selectVar(this,'อายุ','Ordinal')">
+              <td><strong>อายุ</strong></td>
+              <td><span class="m-badge m-ord">เรียงลำดับ</span></td>
+              <td style="color:var(--ink-muted);">6 ระดับ · ค่าสูญหาย: 99</td>
+            </tr>
+            <tr onclick="selectVar(this,'เพศ','Nominal')">
+              <td><strong>เพศ</strong></td>
+              <td><span class="m-badge m-nom">นามบัญญัติ</span></td>
+              <td style="color:var(--ink-muted);">1=ชาย, 2=หญิง</td>
+            </tr>
+            <tr onclick="selectVar(this,'Q2_1','Continuous')">
+              <td><strong>Q2_1</strong></td>
+              <td><span class="m-badge m-con">ต่อเนื่อง</span></td>
+              <td style="color:var(--ink-muted);">ความพึงพอใจด้านรสชาติ (1–5)</td>
+            </tr>
+            <tr onclick="selectVar(this,'Q2_2','Continuous')">
+              <td><strong>Q2_2</strong></td>
+              <td><span class="m-badge m-con">ต่อเนื่อง</span></td>
+              <td style="color:var(--ink-muted);">ความพึงพอใจด้านกลิ่น (1–5)</td>
+            </tr>
+            <tr onclick="selectVar(this,'Q2_3','Continuous')">
+              <td><strong>Q2_3</strong></td>
+              <td><span class="m-badge m-con">ต่อเนื่อง</span></td>
+              <td style="color:var(--ink-muted);">ความพึงพอใจด้านเนื้อสัมผัส (1–5)</td>
+            </tr>
+            <tr onclick="selectVar(this,'Q2_รวม','Computed')">
+              <td><strong>Q2_รวม</strong></td>
+              <td><span class="m-badge m-fx">fx คำนวณ</span></td>
+              <td style="color:var(--ink-muted);">MEAN(Q2_1, Q2_2, Q2_3)</td>
+            </tr>
+            <tr onclick="selectVar(this,'Q2_1_กลับด้าน','Transformed')">
+              <td><strong>Q2_1_กลับด้าน</strong></td>
+              <td><span class="m-badge m-fx">⇄ แปลงค่า</span></td>
+              <td style="color:var(--ink-muted);">1→5, 2→4, 3→3, 4→2, 5→1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RIGHT: Dynamic Tool Pane (Setup / Compute / Transform / Filter / Data) -->
+    <section class="card">
+      <div class="card-head">
+        <span style="font-weight:700; padding:0 6px;" id="right-title">ตั้งค่าตัวแปร (Variable Setup)</span>
+        <span class="filter-chip" style="margin-left:auto;">ตัวกรองทำงาน: 68 / 120 แถว</span>
+      </div>
+
+      <!-- TOOL 1: VARIABLE SETUP -->
+      <div class="card-body" id="pane-setup">
+        <div class="box">
+          <div class="box-title">คุณสมบัติตัวแปร: <span id="edit-var-name" style="color:var(--app-accent);">อายุ</span></div>
+          <div class="editor-grid">
+            <div class="field">
+              <label>ชื่อตัวแปร</label>
+              <input value="อายุ" id="inp-varname" />
+            </div>
+            <div class="field">
+              <label>มาตราการวัด (Measure type)</label>
+              <select>
+                <option>นามบัญญัติ (Nominal — กลุ่ม)</option>
+                <option selected>เรียงลำดับ (Ordinal — เรียงลำดับกลุ่ม)</option>
+                <option>ต่อเนื่อง (Continuous — ตัวเลข)</option>
+                <option>รหัสผู้ตอบ (ID)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>ชนิดข้อมูล (Data type)</label>
+              <select>
+                <option>อัตโนมัติ (Auto)</option>
+                <option>ตัวเลข (Numeric)</option>
+                <option selected>ข้อความ / หมวดหมู่ (Text / Factor)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>รหัสค่าสูญหาย (Missing values)</label>
+              <input value="99, 999, ไม่ระบุ" placeholder="เช่น 99, -999, NA" />
+            </div>
+          </div>
+          <div class="field">
+            <label>คำอธิบายตัวแปร (Description — ใช้ในรายงาน)</label>
+            <input value="ช่วงอายุของผู้ตอบแบบสอบถาม" />
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">
+            <span>ระดับค่าและลำดับการแสดงผล (Levels &amp; Order)</span>
+            <span style="font-size:11.5px; color:var(--ink-muted); font-weight:500;">จัดลำดับสำหรับตารางความถี่ / ANOVA</span>
+          </div>
+          <div class="level-row"><span class="code-tag">1</span><input value="15-20 ปี" style="border:none;outline:none;font:inherit;" /><div><button class="mini-btn">↑</button> <button class="mini-btn">↓</button></div></div>
+          <div class="level-row"><span class="code-tag">2</span><input value="21-30 ปี" style="border:none;outline:none;font:inherit;" /><div><button class="mini-btn">↑</button> <button class="mini-btn">↓</button></div></div>
+          <div class="level-row"><span class="code-tag">3</span><input value="31-40 ปี" style="border:none;outline:none;font:inherit;" /><div><button class="mini-btn">↑</button> <button class="mini-btn">↓</button></div></div>
+          <div class="level-row"><span class="code-tag">4</span><input value="41-50 ปี" style="border:none;outline:none;font:inherit;" /><div><button class="mini-btn">↑</button> <button class="mini-btn">↓</button></div></div>
+          <button class="btn-primary">บันทึกการตั้งค่าตัวแปร</button>
+        </div>
+      </div>
+
+      <!-- TOOL 2: COMPUTE VARIABLE -->
+      <div class="card-body" id="pane-compute" hidden>
+        <div class="box">
+          <div class="box-title">สร้างตัวแปรคำนวณใหม่ (Compute Variable)</div>
+          <div class="editor-grid">
+            <div class="field"><label>ชื่อตัวแปรใหม่</label><input value="Q2_รวม" /></div>
+            <div class="field"><label>สูตรลัดที่ใช้บ่อย</label>
+              <select>
+                <option>ค่าเฉลี่ยรายข้อ — MEAN(...)</option>
+                <option>ผลรวมรายข้อ — SUM(...)</option>
+                <option>คะแนนมาตรฐาน — Z(...)</option>
+                <option>ลอการิทึม — LOG10(...)</option>
+                <option>กำหนดสูตร R เอง</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>สูตรคำนวณ (Formula)</label>
+            <input value="MEAN(Q2_1, Q2_2, Q2_3)" style="font-family:ui-monospace,Menlo,monospace;" />
+          </div>
+          <p style="margin:0; font-size:12px; color:var(--ink-muted);">เหมาะสำหรับรวมคะแนนแบบสอบถามเป็นรายด้าน (เช่น ค่าเฉลี่ยความพึงพอใจด้านผลิตภัณฑ์) โดยอัปเดตและส่งออกในสคริปต์ R ให้อัตโนมัติ</p>
+          <button class="btn-primary">สร้างตัวแปรคำนวณ</button>
+        </div>
+      </div>
+
+      <!-- TOOL 3: TRANSFORM / RECODE -->
+      <div class="card-body" id="pane-transform" hidden>
+        <div class="box">
+          <div class="box-title">แปลงค่า / จัดกลุ่มตัวแปร (Transform / Recode)</div>
+          <div class="editor-grid">
+            <div class="field"><label>ตัวแปรต้นทาง</label><select><option>Q2_1 (คะแนน 1–5)</option><option>อายุ</option></select></div>
+            <div class="field"><label>ชื่อตัวแปรใหม่</label><input value="Q2_1_กลับด้าน" /></div>
+          </div>
+          <div class="field"><label>แม่แบบการแปลงค่า</label>
+            <select>
+              <option>กลับด้านคะแนน Likert 5 ระดับ (1→5, 2→4, 3→3, 4→2, 5→1)</option>
+              <option>แบ่งช่วงตัวเลขเป็นกลุ่ม (เช่น อายุน้อย / ปานกลาง / สูง)</option>
+              <option>กำหนดเงื่อนไขเอง (if / else)</option>
+            </select>
+          </div>
+          <div class="level-row"><span class="code-tag">1</span><span>→ <strong>5</strong></span><span></span></div>
+          <div class="level-row"><span class="code-tag">2</span><span>→ <strong>4</strong></span><span></span></div>
+          <div class="level-row"><span class="code-tag">3</span><span>→ <strong>3</strong></span><span></span></div>
+          <button class="btn-primary">สร้างตัวแปรแปลงค่า</button>
+        </div>
+      </div>
+
+      <!-- TOOL 4: ROW FILTER -->
+      <div class="card-body" id="pane-filter" hidden>
+        <div class="box">
+          <div class="box-title">ตัวกรองแถวข้อมูล (Row Filters)</div>
+          <div class="level-row" style="grid-template-columns: 28px 1fr auto;">
+            <input type="checkbox" checked />
+            <input value="เพศ == 'หญิง'" style="border:none;outline:none;font-family:ui-monospace,Menlo,monospace;" />
+            <span class="filter-chip">ผ่าน 68 / 120 แถว</span>
+          </div>
+          <div class="level-row" style="grid-template-columns: 28px 1fr auto;">
+            <input type="checkbox" />
+            <input value="อายุ != '15-20 ปี'" style="border:none;outline:none;font-family:ui-monospace,Menlo,monospace;" />
+            <span style="font-size:12px; color:var(--ink-faint);">ปิดใช้งาน</span>
+          </div>
+          <p style="margin:0; font-size:12px; color:var(--ink-muted);">แถวที่ไม่ผ่านเงื่อนไขจะถูกขีดฆ่าสีจางในตารางข้อมูล และไม่ถูกนำไปคำนวณในการวิเคราะห์ (เหมือน jamovi Filters)</p>
+          <button class="btn-primary">+ เพิ่มเงื่อนไขกรอง</button>
+        </div>
+      </div>
+
+      <!-- TOOL 5: DATA GRID WITH FILTERED ROWS -->
+      <div class="card-body" id="pane-data" hidden>
+        <table class="data-grid">
+          <thead>
+            <tr><th>#</th><th>เพศ (กลุ่ม)</th><th>อายุ (เรียงลำดับ)</th><th>Q2_1 (ตัวเลข)</th><th>Q2_รวม (fx)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>หญิง</td><td>21-30 ปี</td><td>4</td><td>4.33</td></tr>
+            <tr class="filtered-out"><td>2</td><td>ชาย</td><td>31-40 ปี</td><td>3</td><td>3.67</td></tr>
+            <tr><td>3</td><td>หญิง</td><td>15-20 ปี</td><td>5</td><td>4.67</td></tr>
+            <tr class="filtered-out"><td>4</td><td>ชาย</td><td>41-50 ปี</td><td>4</td><td>4.00</td></tr>
+            <tr><td>5</td><td>หญิง</td><td>31-40 ปี</td><td>4</td><td>4.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="status-bar">
+    <span><strong>WijaiKrub</strong> วิจัยครับ · 7 ตัวแปร · 120 แถว (ใช้งาน 68 แถว หลังกรอง)</span>
+    <span>ตัวแปรที่สร้างและตัวกรองจะบันทึกใน .wijai และส่งออกในโค้ด R อัตโนมัติ</span>
+  </footer>
+</div>
+
+<script>
+  const titles = {
+    setup: 'ตั้งค่าตัวแปร (Variable Setup)',
+    compute: 'คำนวณตัวแปรใหม่ (Compute Variable)',
+    transform: 'แปลงค่า / จัดกลุ่ม (Transform / Recode)',
+    filter: 'ตัวกรองแถวข้อมูล (Row Filters)',
+    data: 'ตารางข้อมูล (Data View — แสดงผลตัวกรอง)'
+  };
+  document.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
+      const t = btn.dataset.tool;
+      document.getElementById('right-title').textContent = titles[t];
+      ['setup','compute','transform','filter','data'].forEach(id => {
+        document.getElementById('pane-' + id).hidden = id !== t;
+      });
+    });
+  });
+  function selectVar(row, name) {
+    document.querySelectorAll('.var-table tbody tr').forEach(r => r.classList.remove('is-active'));
+    row.classList.add('is-active');
+    document.getElementById('edit-var-name').textContent = name;
+    document.getElementById('inp-varname').value = name;
+  }
+</script>
+</body>
+</html>

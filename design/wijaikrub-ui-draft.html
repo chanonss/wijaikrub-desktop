@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WijaiKrub — วิจัยครับ (Ribbon Redesign Draft — Light Only)</title>
+<style>
+  :root {
+    /* WijaiKrub Royal Purple + KrubOffice Warm Gold (Light theme only) */
+    --app-accent: #6D28D9;
+    --app-accent-soft: #7C3AED;
+    --app-accent-tint: rgba(124, 58, 237, 0.10);
+    --gold: #D99A00;
+    --gold-bg: #FEF3C7;
+    --gold-border: #EAB308;
+    --gold-ink: #78350F;
+
+    /* KrubOffice Tabler semantic hues (tabler_colour.rs) */
+    --hue-blue: #2563EB;
+    --hue-red: #DC2626;
+    --hue-green: #16A34A;
+    --hue-orange: #EA580C;
+    --hue-purple: #7C3AED;
+    --hue-teal: #0D9488;
+    --hue-gold: #D99A00;
+
+    /* Crisp cool Liquid Glass Light surfaces */
+    --canvas-bg: #ECEFF5;
+    --chrome-bg: rgba(246, 248, 251, 0.90);
+    --capsule-bg: rgba(255, 255, 255, 0.96);
+    --capsule-border: rgba(15, 23, 42, 0.09);
+    --capsule-shadow: 0 2px 7px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --panel-bg: rgba(252, 253, 255, 0.94);
+    --panel-border: rgba(15, 23, 42, 0.09);
+    --panel-shadow: 0 10px 28px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --paper-bg: #FFFFFF;
+    --paper-border: rgba(15, 23, 42, 0.08);
+    --paper-shadow: 0 6px 22px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --ink: #1E2430;
+    --ink-muted: #5C667A;
+    --ink-faint: #8C95A6;
+    --line: rgba(15, 23, 42, 0.09);
+    --hover-bg: rgba(15, 23, 42, 0.05);
+    --chip-bg: #F3F5F9;
+    --code-bg: #F7F8FB;
+    --statusbar-bg: #F6F8FB;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: "Sarabun", -apple-system, BlinkMacSystemFont, "Thonburi", sans-serif;
+    font-size: 14px; color: var(--ink); background: var(--canvas-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    display: grid;
+    grid-template-rows: 40px 52px minmax(0, 1fr) 28px;
+    height: 100vh; width: 100vw;
+  }
+
+  /* ---- ROW 1: ONE-BAR TOP CHROME (40px) ---- */
+  .one-bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 0 12px; gap: 8px;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    user-select: none; z-index: 30;
+  }
+
+  .bar-left { display: flex; align-items: center; gap: 4px; position: relative; }
+  .bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+  .bar-btn {
+    height: 28px; padding: 0 9px; border: none; background: transparent;
+    color: var(--ink); border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    font: 500 13.5px/1 inherit; transition: background 0.12s;
+  }
+  .bar-btn:hover { background: var(--hover-bg); }
+  .bar-btn.icon-only { width: 28px; padding: 0; justify-content: center; }
+
+  /* File dropdown menu */
+  .file-dropdown {
+    position: absolute; top: 34px; left: 32px; width: 230px;
+    background: #FFFFFF; border: 1px solid var(--capsule-border);
+    border-radius: 12px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.14);
+    padding: 5px; z-index: 60;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .file-dropdown button {
+    border: none; background: transparent; border-radius: 8px;
+    padding: 7px 10px; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 9px;
+    font: 500 13px/1.2 inherit; color: var(--ink);
+  }
+  .file-dropdown button:hover { background: var(--app-accent-tint); }
+  .file-dropdown .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+  /* Centered numbered pill tabs (KrubOffice signature) */
+  .tab-strip { display: flex; align-items: center; gap: 4px; }
+  .krub-tab {
+    height: 28px; padding: 0 13px 0 8px; border: none; background: transparent;
+    color: var(--ink-muted); border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 500 13.5px/1 inherit; transition: all 0.14s ease;
+  }
+  .krub-tab:hover { background: var(--hover-bg); color: var(--ink); }
+  .krub-tab .num {
+    width: 17px; height: 17px; border-radius: 50%;
+    border: 1.2px solid var(--ink-faint); color: var(--ink-muted);
+    font-size: 11px; font-weight: 600; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .krub-tab.is-active {
+    background: var(--app-accent); color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(109, 40, 217, 0.28);
+  }
+  .krub-tab.is-active .num {
+    background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.55);
+    color: #FFFFFF;
+  }
+
+  /* Gold-outlined file pill */
+  .file-pill {
+    height: 28px; padding: 0 12px; border-radius: 999px;
+    border: 1.2px solid var(--gold-border);
+    background: var(--capsule-bg);
+    color: var(--ink); font: 500 12.5px/1 inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+    max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .file-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hue-green); flex: 0 0 auto; }
+
+  .app-mark {
+    width: 28px; height: 28px; flex: 0 0 28px;
+    border-radius: 7px; object-fit: cover; display: block;
+    box-shadow: 0 1px 4px rgba(91, 38, 176, 0.26);
+  }
+
+  /* ---- ROW 2: ONE-LINE FLOATING CAPSULE RIBBON (52px) ---- */
+  .ribbon-bar {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 6px 14px 8px;
+    background: var(--chrome-bg);
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto; user-select: none; z-index: 20;
+  }
+
+  .capsule {
+    height: 38px; padding: 3px 6px;
+    border-radius: 19px;
+    background: var(--capsule-bg);
+    border: 1px solid var(--capsule-border);
+    box-shadow: var(--capsule-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+  }
+
+  .cap-group-tag {
+    font-size: 11px; font-weight: 700; color: var(--ink-faint);
+    padding: 0 6px 0 8px; letter-spacing: 0.01em; white-space: nowrap;
+  }
+
+  .cap-btn {
+    height: 30px; padding: 0 10px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); border-radius: 14px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 500 13px/1 inherit; cursor: pointer; white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .cap-btn:hover { background: var(--hover-bg); }
+  .cap-btn.is-selected {
+    background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink);
+    font-weight: 600;
+  }
+  .cap-sep { width: 1px; height: 18px; background: var(--line); margin: 0 3px; }
+
+  /* Tabler SVG icon base */
+  .ti {
+    width: 17px; height: 17px; flex: 0 0 auto;
+    fill: none; stroke: currentColor; stroke-width: 1.75;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .ti-sm { width: 15px; height: 15px; }
+  .c-purple { color: var(--hue-purple); }
+  .c-blue   { color: var(--hue-blue); }
+  .c-teal   { color: var(--hue-teal); }
+  .c-green  { color: var(--hue-green); }
+  .c-orange { color: var(--hue-orange); }
+  .c-red    { color: var(--hue-red); }
+  .c-gold   { color: var(--hue-gold); }
+
+  /* ---- ROW 3: WORKSPACE (FLOATING LEFT PANEL + WHITE PAPER SURFACE) ---- */
+  .workspace {
+    min-height: 0; display: flex; gap: 12px; padding: 12px 14px;
+    overflow: hidden; background: var(--canvas-bg);
+  }
+
+  .glass-panel {
+    width: 360px; flex: 0 0 360px;
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    box-shadow: var(--panel-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    overflow: hidden;
+  }
+
+  .panel-tabs {
+    padding: 8px 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(246, 248, 251, 0.65);
+  }
+  .panel-tab {
+    height: 32px; border: 1px solid transparent; border-radius: 9px;
+    background: transparent; color: var(--ink-muted);
+    font: 600 13px/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .panel-tab.is-active {
+    background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink);
+  }
+
+  .panel-body {
+    flex: 1 1 auto; overflow-y: auto; padding: 12px 14px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  .section-label {
+    font-size: 12px; font-weight: 700; color: var(--ink-muted);
+    margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .section-label::before {
+    content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--gold);
+  }
+
+  .var-list, .assign-box {
+    border: 1px solid var(--line); border-radius: 11px;
+    background: #FFFFFF; padding: 7px 9px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .var-item {
+    padding: 6px 8px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; font-size: 13px;
+  }
+  .var-item:hover { background: var(--hover-bg); }
+  .var-item.is-selected { background: var(--app-accent-tint); color: var(--app-accent); font-weight: 600; }
+  .var-left { display: inline-flex; align-items: center; gap: 7px; }
+  .var-type { font-size: 11px; color: var(--ink-faint); }
+
+  .pill-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--app-accent-tint); color: var(--app-accent);
+    font-size: 12.5px; font-weight: 600; width: fit-content;
+  }
+
+  .radio-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .radio-pill {
+    padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line);
+    background: #FFFFFF; color: var(--ink); font: 500 12.5px/1 inherit;
+    cursor: pointer; display: flex; align-items: center; gap: 7px;
+  }
+  .radio-pill.is-active {
+    background: var(--gold-bg); border-color: var(--gold-border); color: var(--gold-ink); font-weight: 600;
+  }
+
+  .run-btn {
+    height: 38px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
+    color: #FFFFFF; font: 600 14px/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28);
+  }
+
+  /* Right Academic Paper Surface (pure white, zero beige/cream) */
+  .paper-panel {
+    flex: 1 1 auto; min-width: 0; min-height: 0;
+    display: flex; flex-direction: column;
+    background: var(--paper-bg);
+    border: 1px solid var(--paper-border);
+    border-radius: 16px;
+    box-shadow: var(--paper-shadow);
+    overflow: hidden;
+  }
+  .paper-header {
+    padding: 8px 14px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(246, 248, 251, 0.5);
+  }
+  .paper-tabs { display: flex; gap: 6px; }
+  .paper-body {
+    flex: 1 1 auto; overflow-y: auto; padding: 24px 32px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+
+  .stat-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .stat-table thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 9px 12px; text-align: left; }
+  .stat-table thead th.num, .stat-table tbody td.num { text-align: right; }
+  .stat-table tbody td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .stat-table tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+  .stat-table sup { color: var(--app-accent); font-weight: 700; margin-left: 2px; }
+
+  .method-card {
+    padding: 14px 16px; border-radius: 11px;
+    background: var(--code-bg); border: 1px solid var(--line);
+    border-left: 3.5px solid var(--app-accent);
+  }
+  .method-card h3 { margin: 0 0 6px; font-size: 13.5px; }
+  .method-card p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--ink-muted); }
+
+  /* ---- ROW 4: STATUS BAR (28px) ---- */
+  .status-bar {
+    padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+    background: var(--statusbar-bg); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-muted); user-select: none;
+  }
+  .status-left, .status-right { display: flex; align-items: center; gap: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ROW 1: ONE-BAR TOP CHROME (Light only, NO theme toggle) -->
+  <header class="one-bar">
+    <div class="bar-left">
+      <button class="bar-btn icon-only" id="toggle-panel" title="ซ่อน/แสดงแผงด้านซ้าย">
+        <svg class="ti" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4v16"/></svg>
+      </button>
+      <button class="bar-btn" id="file-btn"><span>ไฟล์</span></button>
+      <button class="bar-btn icon-only" title="บันทึกโครงการ (.wijai)">
+        <svg class="ti c-blue" viewBox="0 0 24 24"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2"/><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M14 4l0 4l-6 0l0 -4"/></svg>
+      </button>
+      <button class="bar-btn icon-only" title="เริ่มใหม่">
+        <svg class="ti" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+      </button>
+
+      <!-- File dropdown -->
+      <div class="file-dropdown" id="file-dropdown" hidden>
+        <button><svg class="ti ti-sm c-blue" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 9l5 -5l5 5"/><path d="M12 4l0 12"/></svg>นำเข้าข้อมูล…</button>
+        <button><svg class="ti ti-sm c-gold" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></svg>เปิดโครงการหรือแม่แบบ…</button>
+        <button><svg class="ti ti-sm c-blue" viewBox="0 0 24 24"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2"/><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/></svg>บันทึกโครงการ (.wijai)</button>
+        <button><svg class="ti ti-sm c-purple" viewBox="0 0 24 24"><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5"/></svg>บันทึกการตั้งค่าเป็นแม่แบบ</button>
+        <div class="sep"></div>
+        <button><svg class="ti ti-sm c-purple" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></svg>เกี่ยวกับ WijaiKrub</button>
+      </div>
+    </div>
+
+    <!-- Centered numbered ribbon tabs -->
+    <nav class="tab-strip" role="tablist">
+      <button class="krub-tab" data-ribbon="home"><span class="num">1</span><span>หน้าแรก</span></button>
+      <button class="krub-tab is-active" data-ribbon="analyze"><span class="num">2</span><span>วิเคราะห์</span></button>
+      <button class="krub-tab" data-ribbon="export"><span class="num">3</span><span>ส่งออก</span></button>
+      <button class="krub-tab" data-ribbon="view"><span class="num">4</span><span>มุมมอง</span></button>
+    </nav>
+
+    <!-- Right: Gold-outlined dataset file pill + crisp square ว mark -->
+    <div class="bar-right">
+      <div class="file-pill" title="ไฟล์ข้อมูลที่เปิดอยู่">
+        <span class="dot"></span>
+        <span>one-way-experiment.xlsx</span>
+      </div>
+      <img class="app-mark" src="../app/www/wijaikrub-mark.png" alt="WijaiKrub" title="WijaiKrub — วิจัยครับ" />
+    </div>
+  </header>
+
+  <!-- ROW 2: ONE-LINE FLOATING CAPSULE RIBBON (switches cleanly per numbered tab) -->
+  <section class="ribbon-bar" aria-label="แถบเครื่องมือ">
+
+    <!-- TAB 1: หน้าแรก -->
+    <div class="capsule" data-ribbon-group="home" hidden>
+      <button class="cap-btn"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 9l5 -5l5 5"/><path d="M12 4l0 12"/></svg><span>นำเข้าข้อมูล</span></button>
+      <button class="cap-btn"><svg class="ti c-gold" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></svg><span>เปิดโครงการ</span></button>
+      <button class="cap-btn"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2"/><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/></svg><span>บันทึก .wijai</span></button>
+    </div>
+    <div class="capsule" data-ribbon-group="home" hidden>
+      <button class="cap-btn"><svg class="ti c-purple" viewBox="0 0 24 24"><path d="M4 3m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M8 7m0 1a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1z"/><path d="M8 14l0 .01"/><path d="M12 14l0 .01"/><path d="M16 14l0 .01"/></svg><span>ตำแหน่งทศนิยม…</span></button>
+      <button class="cap-btn"><svg class="ti c-red" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg><span>เริ่มใหม่</span></button>
+    </div>
+    <div class="capsule" data-ribbon-group="home" hidden>
+      <button class="cap-btn"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 12l1.333 5l1.667 -4l1.667 4l1.333 -5"/></svg><span>รายงาน Word</span></button>
+      <button class="cap-btn"><svg class="ti c-red" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/></svg><span>รายงาน PDF</span></button>
+    </div>
+
+    <!-- TAB 2: วิเคราะห์ (ALL 9 methods grouped cleanly in 4 capsules — zero nested submenus!) -->
+    <div class="capsule" data-ribbon-group="analyze">
+      <span class="cap-group-tag">พรรณนา</span>
+      <button class="cap-btn" onclick="pickMethod(this,'Descriptives')"><svg class="ti c-teal" viewBox="0 0 24 24"><path d="M3 12m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M9 8m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M15 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></svg><span>Descriptives</span></button>
+      <button class="cap-btn" onclick="pickMethod(this,'Frequencies')"><svg class="ti c-green" viewBox="0 0 24 24"><path d="M9 6l11 0"/><path d="M9 12l11 0"/><path d="M9 18l11 0"/><path d="M5 6l0 .01"/><path d="M5 12l0 .01"/><path d="M5 18l0 .01"/></svg><span>Frequencies</span></button>
+    </div>
+
+    <div class="capsule" data-ribbon-group="analyze">
+      <span class="cap-group-tag">t-test</span>
+      <button class="cap-btn" onclick="pickMethod(this,'One-sample t-test')"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M7 20l10 0"/><path d="M6 6l6 -1l6 1"/><path d="M12 3l0 17"/></svg><span>One-sample</span></button>
+      <button class="cap-btn" onclick="pickMethod(this,'Independent t-test')"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M7 20l10 0"/><path d="M6 6l6 -1l6 1"/><path d="M12 3l0 17"/><path d="M9 12l-3 -6l-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3 -6l-3 6a3 3 0 0 0 6 0"/></svg><span>Independent</span></button>
+      <button class="cap-btn" onclick="pickMethod(this,'Paired t-test')"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M7 10h14l-4 -4"/><path d="M17 14h-14l4 4"/></svg><span>Paired</span></button>
+    </div>
+
+    <div class="capsule" data-ribbon-group="analyze">
+      <span class="cap-group-tag">ANOVA</span>
+      <button class="cap-btn is-selected" onclick="pickMethod(this,'One-way ANOVA')"><svg class="ti c-purple" viewBox="0 0 24 24"><path d="M4 19l16 0"/><path d="M4 15l4 -6l4 2l4 -5l4 4"/></svg><span>One-way</span></button>
+      <button class="cap-btn" onclick="pickMethod(this,'RCBD ANOVA')"><svg class="ti c-purple" viewBox="0 0 24 24"><path d="M4 4h6v6h-6z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6h-6z"/><path d="M14 14h6v6h-6z"/></svg><span>RCBD</span></button>
+      <button class="cap-btn" onclick="pickMethod(this,'Two-way (Factorial)')"><svg class="ti c-purple" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14z"/><path d="M3 10h18"/><path d="M10 3v18"/></svg><span>Two-way</span></button>
+    </div>
+
+    <div class="capsule" data-ribbon-group="analyze">
+      <span class="cap-group-tag">ประสาทสัมผัส</span>
+      <button class="cap-btn" onclick="pickMethod(this,'Penalty analysis (JAR)')"><svg class="ti c-orange" viewBox="0 0 24 24"><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5"/><path d="M12 12l8 -4.5"/><path d="M12 12l0 9"/><path d="M12 12l-8 -4.5"/></svg><span>Penalty (JAR)</span></button>
+    </div>
+
+    <!-- TAB 3: ส่งออก -->
+    <div class="capsule" data-ribbon-group="export" hidden>
+      <button class="cap-btn"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 12l1.333 5l1.667 -4l1.667 4l1.333 -5"/></svg><span>รายงาน Word (.docx)</span></button>
+      <button class="cap-btn"><svg class="ti c-red" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/></svg><span>รายงาน PDF</span></button>
+    </div>
+    <div class="capsule" data-ribbon-group="export" hidden>
+      <button class="cap-btn"><svg class="ti c-teal" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg><span>บันทึกข้อมูล .csv</span></button>
+      <button class="cap-btn"><svg class="ti c-purple" viewBox="0 0 24 24"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/></svg><span>สคริปต์ R (.R)</span></button>
+      <button class="cap-btn"><svg class="ti c-gold" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></svg><span>ชุดวิเคราะห์ (.zip)</span></button>
+    </div>
+
+    <!-- TAB 4: มุมมอง -->
+    <div class="capsule" data-ribbon-group="view" hidden>
+      <button class="cap-btn" onclick="document.getElementById('toggle-panel').click()"><svg class="ti c-purple" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4v16"/></svg><span>ซ่อน/แสดงแผงซ้าย</span></button>
+      <button class="cap-btn"><svg class="ti c-blue" viewBox="0 0 24 24"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg><span>โฟกัสรายงานเต็มจอ</span></button>
+      <button class="cap-btn"><svg class="ti c-teal" viewBox="0 0 24 24"><path d="M18 15l-6 -6l-6 6"/></svg><span>คืนความกว้าง 50/50</span></button>
+    </div>
+    <div class="capsule" data-ribbon-group="view" hidden>
+      <button class="cap-btn is-selected"><svg class="ti c-green" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></svg><span>เปิดแผงข้อมูลหลังนำเข้า</span></button>
+    </div>
+  </section>
+
+  <!-- ROW 3: WORKSPACE (Cleanly below ribbon — zero clipping!) -->
+  <main class="workspace">
+    <aside class="glass-panel" id="left-panel">
+      <div class="panel-tabs">
+        <button class="panel-tab is-active" data-left-tab="settings">ตั้งค่าการวิเคราะห์</button>
+        <button class="panel-tab" data-left-tab="preview">ข้อมูล (18)</button>
+      </div>
+      <div class="panel-body" id="left-settings">
+        <div style="font-size:15px; font-weight:700; color:var(--app-accent);" id="method-heading">One-way ANOVA</div>
+        <div>
+          <div class="section-label">ตัวแปรในชุดข้อมูล</div>
+          <div class="var-list">
+            <div class="var-item"><span class="var-left">สูตรทดลอง</span><span class="var-type">กลุ่ม</span></div>
+            <div class="var-item is-selected"><span class="var-left">ความชอบโดยรวม</span><span class="var-type">ตัวเลข</span></div>
+            <div class="var-item"><span class="var-left">ความนุ่ม</span><span class="var-type">ตัวเลข</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">กำหนดตัวแปร</div>
+          <div class="assign-box">
+            <div style="font-size:12px; color:var(--ink-muted);">ตัวแปรสิ่งทดลอง</div>
+            <span class="pill-chip">สูตรทดลอง ×</span>
+            <div style="font-size:12px; color:var(--ink-muted); margin-top:4px;">ตัวแปรตาม</div>
+            <span class="pill-chip">ความชอบโดยรวม ×</span>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">เปรียบเทียบค่าเฉลี่ย (Post-hoc)</div>
+          <div class="radio-grid">
+            <button class="radio-pill">ไม่เปรียบเทียบ</button>
+            <button class="radio-pill is-active">DMRT</button>
+            <button class="radio-pill">LSD</button>
+            <button class="radio-pill">Tukey HSD</button>
+          </div>
+        </div>
+        <button class="run-btn">วิเคราะห์ข้อมูล</button>
+      </div>
+      <div class="panel-body" id="left-preview" hidden>
+        <table class="stat-table" style="font-size:12.5px;">
+          <thead><tr><th>#</th><th>สูตรทดลอง</th><th class="num">ความชอบโดยรวม</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>สูตร A (ควบคุม)</td><td class="num">6.40</td></tr>
+            <tr><td>2</td><td>สูตร A (ควบคุม)</td><td class="num">6.80</td></tr>
+            <tr><td>3</td><td>สูตร B (ลดน้ำตาล)</td><td class="num">7.60</td></tr>
+            <tr><td>4</td><td>สูตร B (ลดน้ำตาล)</td><td class="num">7.90</td></tr>
+            <tr><td>5</td><td>สูตร C (สมุนไพร)</td><td class="num">8.50</td></tr>
+            <tr><td>6</td><td>สูตร C (สมุนไพร)</td><td class="num">8.70</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </aside>
+
+    <section class="paper-panel">
+      <div class="paper-header">
+        <div class="paper-tabs">
+          <button class="panel-tab is-active" data-right-tab="report" style="padding:0 14px;">รายงานผล</button>
+          <button class="panel-tab" data-right-tab="rcode" style="padding:0 14px;">R Code &amp; Output</button>
+        </div>
+        <span style="font-size:12px; color:var(--hue-green); font-weight:600;">วิเคราะห์ล่าสุดสำเร็จ · R 4.6.2</span>
+      </div>
+      <div class="paper-body" id="right-report">
+        <div style="font-size:15px;"><strong>ตารางที่ 1</strong> ผลการเปรียบเทียบค่าเฉลี่ยคะแนนความชอบโดยรวมระหว่างสูตรทดลองทั้ง 3 สูตร</div>
+        <table class="stat-table">
+          <thead>
+            <tr><th>คุณลักษณะ</th><th class="num">สูตร A</th><th class="num">สูตร B</th><th class="num">สูตร C</th><th class="num">F</th><th class="num">p-value</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>ความชอบโดยรวม</td><td class="num">6.60 ± 0.28<sup>c</sup></td><td class="num">7.75 ± 0.21<sup>b</sup></td><td class="num">8.60 ± 0.14<sup>a</sup></td><td class="num">68.42</td><td class="num">&lt; 0.001</td></tr>
+          </tbody>
+        </table>
+        <div class="method-card">
+          <h3>ข้อความสำหรับระเบียบวิธีวิจัย</h3>
+          <p>วิเคราะห์ความแปรปรวนทางเดียว (One-way ANOVA) ที่ระดับนัยสำคัญ 0.05 และเปรียบเทียบค่าเฉลี่ยรายคู่ด้วยวิธี DMRT โดยใช้โปรแกรม WijaiKrub (R 4.6.2)</p>
+        </div>
+      </div>
+      <div class="paper-body" id="right-rcode" hidden>
+        <pre style="margin:0; padding:14px; background:var(--code-bg); border:1px solid var(--line); border-radius:10px; font-size:12.5px;"># WijaiKrub 1.0.0 — standalone R analysis
+library(agricolae)
+aov_model &lt;- stats::aov(ความชอบโดยรวม ~ สูตรทดลอง, data = data)
+summary(aov_model)</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- ROW 4: STATUS BAR -->
+  <footer class="status-bar">
+    <div class="status-left">
+      <span><strong>WijaiKrub</strong> วิจัยครับ 1.0.0</span>
+      <span>18 แถว × 2 คอลัมน์</span>
+    </div>
+    <div class="status-right">
+      <span>ประมวลผลบนเครื่อง 100%</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+  document.querySelectorAll('.krub-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.krub-tab').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const target = btn.dataset.ribbon;
+      document.querySelectorAll('[data-ribbon-group]').forEach(g => { g.hidden = g.dataset.ribbonGroup !== target; });
+    });
+  });
+  document.querySelectorAll('[data-left-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-left-tab]').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const isSettings = btn.dataset.leftTab === 'settings';
+      document.getElementById('left-settings').hidden = !isSettings;
+      document.getElementById('left-preview').hidden = isSettings;
+    });
+  });
+  document.querySelectorAll('[data-right-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-right-tab]').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const isReport = btn.dataset.rightTab === 'report';
+      document.getElementById('right-report').hidden = !isReport;
+      document.getElementById('right-rcode').hidden = isReport;
+    });
+  });
+  document.getElementById('toggle-panel').addEventListener('click', () => {
+    const p = document.getElementById('left-panel'); p.hidden = !p.hidden;
+  });
+  const fileBtn = document.getElementById('file-btn');
+  const fileMenu = document.getElementById('file-dropdown');
+  fileBtn.addEventListener('click', e => { e.stopPropagation(); fileMenu.hidden = !fileMenu.hidden; });
+  document.addEventListener('click', () => { fileMenu.hidden = true; });
+  function pickMethod(el, name) {
+    document.querySelectorAll('[data-ribbon-group="analyze"] .cap-btn').forEach(b => b.classList.remove('is-selected'));
+    el.classList.add('is-selected');
+    document.getElementById('method-heading').textContent = name;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+name: Build Desktop Installers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS Installer (.dmg)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.4.2"
+
+      - name: Install CRAN packages into app/.local/R-library
+        run: Rscript packaging/install-r-deps.R
+
+      - name: Build WijaiKrub.app and .dmg
+        run: |
+          chmod +x packaging/macos/local-app.sh packaging/macos/package-dmg.sh
+          packaging/macos/package-dmg.sh
+
+      - name: Upload macOS .dmg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wijaikrub-macos-dmg
+          path: dist/*.dmg
+
+  windows:
+    name: Windows Installer (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.4.2"
+
+      - name: Install CRAN packages into app/.local/R-library
+        shell: pwsh
+        run: Rscript packaging/install-r-deps.R
+
+      - name: Build Windows x64 Inno Setup installer
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path app/DESCRIPTION -Pattern '^Version:\s*(.+)$').Matches[0].Groups[1].Value.Trim()
+          $rHome = (Rscript -e "cat(R.home())")
+          .\packaging\windows\build-installer.ps1 -Version $ver -RHome $rHome
+
+      - name: Upload Windows .exe installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wijaikrub-windows-setup
+          path: dist/*.exe
+
+  release:
+    name: Publish GitHub Release
+    needs: [macos, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
