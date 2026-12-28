@@ -4,7 +4,7 @@ Version: 0.1.0
 Authors@R: c(
     person("Chanon", "Sarasuk", role = c("aut", "cre", "cph")))
 Description: A Thai-language desktop statistical analysis application in the KrubOffice suite.
-License: Proprietary
+License: GPL-3
 Encoding: UTF-8
 Imports:
     agricolae,

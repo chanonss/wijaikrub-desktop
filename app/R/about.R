@@ -119,6 +119,21 @@ about_page_ui <- function() {
         # Tab 3: Licences & Credits
         div(class = "krub-about-pane", `data-about-pane` = "licences", hidden = NA,
           div(class = "krub-about-section",
+            h2("สัญญาอนุญาตซอฟต์แวร์ (โอเพนซอร์ส)"),
+            p(strong("WijaiKrub (วิจัยครับ)"), " เป็นซอฟต์แวร์โอเพนซอร์สที่เปิดให้ใช้งานฟรี ไม่มีค่าใช้จ่าย เผยแพร่ภายใต้สัญญาอนุญาต ",
+              strong("GNU General Public License v3.0 (GPL-3.0)"),
+              " ผู้ใช้สามารถใช้งาน ศึกษา ดัดแปลง และแจกจ่ายต่อได้อย่างอิสระภายใต้เงื่อนไขของ GPL-3.0"),
+            p("ซอร์สโค้ดและเอกสารสัญญาอนุญาตฉบับเต็ม: ",
+              tags$a(href = "https://github.com/chanonss/wijaikrub-desktop", target = "_blank", rel = "noopener noreferrer",
+                "github.com/chanonss/wijaikrub-desktop"),
+              " (ไฟล์ ", tags$code("LICENSE"), ", ", tags$code("THIRD-PARTY-NOTICES.md"), " และ ", tags$code("USER-AGREEMENT.md"), " แนบมาพร้อมชุดติดตั้งโปรแกรม)")
+          ),
+          div(class = "krub-about-section",
+            h2("ข้อตกลงการใช้งานและข้อจำกัดความรับผิด"),
+            p("โปรแกรมนี้ให้บริการฟรีตามสภาพที่เป็นอยู่ (\"AS IS\") โดยไม่มีการรับประกันใด ๆ ตามมาตรา 15–16 ของสัญญาอนุญาต GNU GPL-3.0 การประมวลผลข้อมูลทั้งหมดเกิดขึ้นบนเครื่องของผู้ใช้โดยตรงไม่มีการส่งข้อมูลออกภายนอก ผู้ใช้มีหน้าที่ตรวจสอบความถูกต้องของข้อมูลและข้อตกลงเบื้องต้นของวิธีทางสถิติก่อนนำผลลัพธ์ไปใช้อ้างอิงหรือเผยแพร่ (ดูรายละเอียดฉบับเต็มใน ",
+              tags$code("USER-AGREEMENT.md"), ")")
+          ),
+          div(class = "krub-about-section",
             h2("ไอคอน"),
             p("Icons: ", tags$a(href = "https://tabler.io/icons", target = "_blank", rel = "noopener noreferrer",
               "Tabler Icons"), " by Paweł Kuna — ใช้งานภายใต้สัญญาอนุญาต MIT License (พร้อมปรับสีตามระบบสีของ KrubOffice)")
@@ -137,7 +152,7 @@ about_page_ui <- function() {
           div(class = "krub-about-section",
             h2("ระบบออกแบบและลิขสิทธิ์"),
             p("ระบบส่วนติดต่อผู้ใช้ตามแนวทาง KrubOffice Liquid Glass (krub-ui) และฟอนต์ระบบของ macOS"),
-            p("© 2569 ชานนท์ สาระสุข · WijaiKrub (KrubOffice)")
+            p("© 2569 ชานนท์ สาระสุข · WijaiKrub (KrubOffice) · สัญญาอนุญาต GNU GPL-3.0")
           )
         )
       ),

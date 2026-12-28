@@ -14,6 +14,7 @@ DisableProgramGroupPage=yes
 OutputDir=..\..\dist
 OutputBaseFilename=WijaiKrub-{#MyAppVersion}-windows-x64-setup
 SetupIconFile=..\..\assets\app-icon\WijaiKrub.ico
+LicenseFile=..\..\USER-AGREEMENT.md
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible

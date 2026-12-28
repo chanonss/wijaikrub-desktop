@@ -24,6 +24,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
 cp "$BIN" "$APP/Contents/MacOS/WijaiKrub"
 cp "$ROOT/assets/app-icon/WijaiKrub.icns" "$APP/Contents/Resources/WijaiKrub.icns"
 cp "$ROOT/packaging/macos/Info.plist" "$APP/Contents/Info.plist"
+cp "$ROOT/LICENSE" "$ROOT/THIRD-PARTY-NOTICES.md" "$ROOT/USER-AGREEMENT.md" "$APP/Contents/Resources/"
 plutil -lint "$APP/Contents/Info.plist"
 
 # Copy R Shiny application + local R package library into Resources/app

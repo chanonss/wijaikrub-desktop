@@ -17,6 +17,7 @@ dotnet publish "$Root\windows\WijaiKrubDesktop.csproj" `
     -o $Stage
 
 Copy-Item "$Root\assets\app-icon\WijaiKrub.ico" "$Stage\WijaiKrub.ico"
+Copy-Item "$Root\LICENSE", "$Root\THIRD-PARTY-NOTICES.md", "$Root\USER-AGREEMENT.md" $Stage
 
 Write-Host "==> Copying R Shiny app & local R-library"
 $AppDest = Join-Path $Stage "app"
