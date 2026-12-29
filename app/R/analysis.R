@@ -12,7 +12,13 @@ METHOD_LABELS <- c(
   rcbd = "ANOVA in RCBD",
   descriptive = "สถิติเชิงพรรณนา",
   penalty = "Penalty analysis (JAR)",
-  twoway = "Two-way ANOVA (Factorial)"
+  twoway = "Two-way ANOVA (Factorial)",
+  correlation = "Correlation Matrix (เมทริกซ์สหสัมพันธ์)",
+  plot_bar = "Bar Plot (แผนภูมิแท่ง)",
+  plot_box = "Box Plot (แผนภาพกล่อง)",
+  plot_hist = "Histogram (ฮิสโตแกรม)",
+  plot_scatter = "Scatter Plot (แผนภาพการกระจาย)",
+  plot_line = "Line Plot (กราฟเส้น)"
 )
 
 DESCRIPTIVE_STAT_LABELS <- c(
@@ -76,7 +82,18 @@ METHODOLOGY <- c(
     "โดยแปลงตัวแปรต้นและบล็อกเป็นปัจจัยด้วยฟังก์ชัน as.factor() ",
     "เมื่อพบความแตกต่างของสิ่งทดลอง จึงเปรียบเทียบความแตกต่างของค่าเฉลี่ย ",
     "ด้วยวิธีที่ผู้ใช้เลือกจากแพ็กเกจ agricolae"
-  )
+  ),
+  correlation = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "คำนวณเมทริกซ์สหสัมพันธ์แบบจับคู่ (Pairwise complete cases) ด้วยฟังก์ชัน cor.test() ",
+    "รองรับค่าสัมประสิทธิ์สหสัมพันธ์แบบ Pearson's r, Spearman's rho และ Kendall's tau-b ",
+    "พร้อมการทดสอบนัยสำคัญแบบสองด้านหรือด้านเดียว ช่วงความเชื่อมั่น และแผนภาพเมทริกซ์สหสัมพันธ์"
+  ),
+  plot_bar = "สร้างแผนภูมิแท่ง (Bar Plot) ด้วยแพ็กเกจ ggplot2 ในโปรแกรม R พร้อมตัวเลือกแถบความคลาดเคลื่อนและชุดสีสำหรับงานตีพิมพ์",
+  plot_box = "สร้างแผนภาพกล่อง (Box Plot) ด้วยแพ็กเกจ ggplot2 ในโปรแกรม R แสดงมัธยฐาน พิสัยระหว่างควอไทล์ และค่าผิดปกติ",
+  plot_hist = "สร้างฮิสโตแกรมและเส้นความหนาแน่น (Histogram / Density) ด้วยแพ็กเกจ ggplot2 ในโปรแกรม R",
+  plot_scatter = "สร้างแผนภาพการกระจาย (Scatter Plot) และเส้นแนวโน้มด้วยแพ็กเกจ ggplot2 ในโปรแกรม R",
+  plot_line = "สร้างกราฟเส้น (Line Plot) พร้อมค่าสรุปและแถบความคลาดเคลื่อนด้วยแพ็กเกจ ggplot2 ในโปรแกรม R"
 )
 
 detect_csv_encoding <- function(path, sample_size = 100000L) {
@@ -1307,6 +1324,26 @@ write_docx_report <- function(result, caption, file) {
     stacked_height <- penalty_stacked_height(length(result$products), length(result$attributes))
     document <- officer::body_add_img(document, src = plots$stacked,
       width = shown_width, height = shown_width * stacked_height / size$width)
+  }
+  if (identical(result$method, "correlation") && isTRUE(result$corr_plots)) {
+    images <- tempfile("wijaikrub-corr-")
+    dir.create(images)
+    on.exit(unlink(images, recursive = TRUE), add = TRUE)
+    path <- file.path(images, "correlation-matrix.png")
+    penalty_png(path, 7, 7, function() plot_correlation_matrix(result), res = 200)
+    document <- officer::body_add_par(document, "แผนภาพเมทริกซ์สหสัมพันธ์ (Correlation matrix plot)", style = "heading 2")
+    document <- officer::body_add_img(document, src = path, width = 6, height = 6)
+  }
+  if (isTRUE(result$is_standalone_plot) && !is.null(result$gg_plot)) {
+    images <- tempfile("wijaikrub-plot-")
+    dir.create(images)
+    on.exit(unlink(images, recursive = TRUE), add = TRUE)
+    sz <- result$plot_size %||% list(width = 7, height = 5, dpi = 300)
+    path <- file.path(images, "plot.png")
+    write_gg_png(result$gg_plot, path, width = sz$width, height = sz$height, dpi = sz$dpi)
+    shown_w <- min(6, sz$width)
+    document <- officer::body_add_par(document, unname(METHOD_LABELS[[result$method]]), style = "heading 2")
+    document <- officer::body_add_img(document, src = path, width = shown_w, height = shown_w * sz$height / sz$width)
   }
   print(document, target = file)
   invisible(file)

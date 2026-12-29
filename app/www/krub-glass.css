@@ -67,6 +67,7 @@ html, body {
 .krub-hue-purple { color: var(--hue-purple) !important; }
 .krub-hue-teal   { color: var(--hue-teal) !important; }
 .krub-hue-gold   { color: var(--hue-gold) !important; }
+.krub-hue-rose   { color: #E11D48 !important; }
 
 /* Ensure CSS-masked Tabler icons render crisply in every button */
 .ui-icon {
@@ -1308,4 +1309,134 @@ details.krub-opt-box[open] > summary::after { transform: rotate(180deg); }
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #F8F9FB;
+}
+
+/* ---- Jamovi-style Continuous Report Feed ---- */
+.krub-feed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.06);
+  border: 1px solid rgba(124, 58, 237, 0.16);
+}
+.krub-feed-summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-accent);
+}
+.krub-feed-card {
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #FFFFFF;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.krub-feed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--line);
+}
+.krub-feed-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.krub-feed-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.krub-feed-title {
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.krub-feed-time {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+.krub-feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.krub-feed-del {
+  color: #DC2626 !important;
+  font-weight: 700;
+}
+.krub-feed-body {
+  padding: 12px 14px;
+}
+.krub-feed-plot {
+  margin-bottom: 10px;
+}
+.krub-feed-plot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.krub-feed-plot-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.krub-feed-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.krub-active-card {
+  padding: 12px 14px;
+  border: 1.5px solid rgba(124, 58, 237, 0.28);
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+.krub-active-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.krub-active-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-accent);
+}
+.krub-active-pending {
+  padding: 14px 16px;
+  border: 1.5px dashed rgba(124, 58, 237, 0.28);
+  border-radius: 12px;
+  background: rgba(124, 58, 237, 0.03);
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.krub-active-pending p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-faint);
 }

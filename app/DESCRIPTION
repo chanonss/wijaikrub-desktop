@@ -11,6 +11,7 @@ Imports:
     DT,
     epiDisplay,
     flextable,
+    ggplot2,
     officer,
     ragg,
     readODS,

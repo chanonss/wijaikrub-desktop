@@ -24,10 +24,26 @@ jobs:
       - name: Install CRAN packages into app/.local/R-library
         run: Rscript packaging/install-r-deps.R
 
-      - name: Build WijaiKrub.app and .dmg
+      - name: Import Apple Developer ID certificate
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: |
-          chmod +x packaging/macos/local-app.sh packaging/macos/package-dmg.sh
-          packaging/macos/package-dmg.sh
+          chmod +x packaging/macos/import-cert.sh packaging/macos/local-app.sh packaging/macos/package-dmg.sh
+          packaging/macos/import-cert.sh
+
+      - name: Build, sign, and notarize WijaiKrub.app and .dmg
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: packaging/macos/package-dmg.sh
+
+      - name: Remove temporary signing keychain
+        if: always() && env.MACOS_KEYCHAIN != ''
+        run: |
+          security delete-keychain "$MACOS_KEYCHAIN" || true
+          rm -rf "$(dirname "$MACOS_KEYCHAIN")" || true
 
       - name: Upload macOS .dmg artifact
         uses: actions/upload-artifact@v4
@@ -69,11 +85,13 @@ jobs:
           path: dist/*.exe
 
   release:
-    name: Publish GitHub Release
+    name: Publish GitHub Release (Thai)
     needs: [macos, windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -82,5 +100,6 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: "WijaiKrub (วิจัยครับ) ${{ github.ref_name }}"
+          body_path: packaging/release-notes-th.md
           files: artifacts/*
-          generate_release_notes: true

@@ -35,7 +35,117 @@ analysis_parameters <- function(method, input) {
       posthoc_matrix = isTRUE(input$anova_posthoc_matrix),
       posthoc_pval = if (is.null(input$anova_posthoc_pval)) TRUE else isTRUE(input$anova_posthoc_pval),
       report_table = isTRUE(input$anova_report_table)),
+    correlation = list(
+      variables = input$corr_variables,
+      pearson = if (is.null(input$corr_pearson)) TRUE else isTRUE(input$corr_pearson),
+      spearman = isTRUE(input$corr_spearman),
+      kendall = isTRUE(input$corr_kendall),
+      sig = if (is.null(input$corr_sig)) TRUE else isTRUE(input$corr_sig),
+      flag = isTRUE(input$corr_flag),
+      show_n = isTRUE(input$corr_n),
+      ci = isTRUE(input$corr_ci),
+      ci_width = if (is.null(input$corr_ci_width) || is.na(input$corr_ci_width)) 95 else input$corr_ci_width,
+      hypothesis = input$corr_hypothesis %||% "corr",
+      plots = isTRUE(input$corr_plots),
+      plot_dens = isTRUE(input$corr_plot_dens),
+      plot_stats = isTRUE(input$corr_plot_stats)
+    ),
+    plot_bar = c(list(
+      plot_kind = "plot_bar",
+      bar_mode = input$plot_bar_mode %||% "categorical",
+      bar_catvar = input$plot_bar_catvar,
+      bar_catgroup = input$plot_bar_catgroup,
+      bar_convar = input$plot_bar_convar,
+      bar_congroup1 = input$plot_bar_congroup1,
+      bar_congroup2 = input$plot_bar_congroup2,
+      bar_counts = input$plot_bar_counts,
+      bar_counts_labels = input$plot_bar_counts_labels,
+      bar_counts_group = input$plot_bar_counts_group,
+      bar_width = input$plot_bar_width %||% 0.75,
+      bar_type = input$plot_bar_type %||% "grouped",
+      value_labels = isTRUE(input$plot_bar_value_labels),
+      error_bars = input$plot_error_bars %||% "none",
+      ci_width = input$plot_ci_width %||% 95,
+      eb_width = input$plot_eb_width %||% 0.15,
+      eb_size = input$plot_eb_size %||% 0.55
+    ), plot_shared_params(input)),
+    plot_box = c(list(
+      plot_kind = "plot_box",
+      box_var = input$plot_box_var,
+      box_group1 = input$plot_box_group1,
+      box_group2 = input$plot_box_group2,
+      box_width = input$plot_box_width %||% 0.5,
+      box_outliers = if (is.null(input$plot_box_outliers)) TRUE else isTRUE(input$plot_box_outliers),
+      box_notch = isTRUE(input$plot_box_notch)
+    ), plot_shared_params(input)),
+    plot_hist = c(list(
+      plot_kind = "plot_hist",
+      hist_var = input$plot_hist_var,
+      hist_group = input$plot_hist_group,
+      hist_bins = if (is.null(input$plot_hist_bins)) TRUE else isTRUE(input$plot_hist_bins),
+      hist_line = isTRUE(input$plot_hist_line),
+      hist_density = isTRUE(input$plot_hist_density),
+      hist_bw_type = input$plot_hist_bw_type %||% "auto",
+      hist_bw = input$plot_hist_bw %||% 0.5,
+      hist_bin_opacity = input$plot_hist_bin_opacity %||% 0.85,
+      hist_dens_opacity = input$plot_hist_dens_opacity %||% 0.25
+    ), plot_shared_params(input)),
+    plot_scatter = c(list(
+      plot_kind = "plot_scatter",
+      scat_x = input$plot_scat_x,
+      scat_y = input$plot_scat_y,
+      scat_group = input$plot_scat_group,
+      scat_point_size = input$plot_scat_point_size %||% 2.2,
+      scat_reg_line = isTRUE(input$plot_scat_reg_line),
+      scat_line_method = input$plot_scat_line_method %||% "linear",
+      scat_line_se = if (is.null(input$plot_scat_line_se)) TRUE else isTRUE(input$plot_scat_line_se)
+    ), plot_shared_params(input)),
+    plot_line = c(list(
+      plot_kind = "plot_line",
+      line_mode = input$plot_line_mode %||% "aggregated",
+      line_x = input$plot_line_x,
+      line_y = input$plot_line_y,
+      line_group = input$plot_line_group,
+      line_show_line = if (is.null(input$plot_line_show_line)) TRUE else isTRUE(input$plot_line_show_line),
+      line_show_point = if (is.null(input$plot_line_show_point)) TRUE else isTRUE(input$plot_line_show_point),
+      line_size = input$plot_line_size %||% 0.9,
+      line_point_size = input$plot_line_point_size %||% 2.4,
+      line_agg = input$plot_line_agg %||% "mean",
+      error_bars = input$plot_error_bars %||% "none",
+      ci_width = input$plot_ci_width %||% 95,
+      line_diff_color = if (is.null(input$plot_line_diff_color)) TRUE else isTRUE(input$plot_line_diff_color),
+      line_diff_lty = isTRUE(input$plot_line_diff_lty),
+      line_diff_shape = isTRUE(input$plot_line_diff_shape)
+    ), plot_shared_params(input)),
     stop("Unknown analysis method"))
+}
+plot_shared_params <- function(input) {
+  list(
+    flip_axes = isTRUE(input$plot_flip_axes),
+    title = input$plot_title %||% "",
+    subtitle = input$plot_subtitle %||% "",
+    caption = input$plot_caption %||% "",
+    x_label = input$plot_x_label %||% "",
+    y_label = input$plot_y_label %||% "",
+    title_align = input$plot_title_align %||% "left",
+    title_size = input$plot_title_size %||% 14,
+    axis_title_size = input$plot_axis_title_size %||% 12,
+    y_range_type = input$plot_y_range_type %||% "auto",
+    y_min = input$plot_y_min %||% 0,
+    y_max = input$plot_y_max %||% 10,
+    y_tick_size = input$plot_y_tick_size %||% 10,
+    x_range_type = input$plot_x_range_type %||% "auto",
+    x_min = input$plot_x_min %||% 0,
+    x_max = input$plot_x_max %||% 10,
+    x_tick_size = input$plot_x_tick_size %||% 10,
+    x_rot = input$plot_x_rot %||% 0,
+    palette = input$plot_palette %||% "krub",
+    legend_pos = input$plot_legend_pos %||% "right",
+    legend_title = input$plot_legend_title %||% "",
+    plot_width = input$plot_width %||% 7,
+    plot_height = input$plot_height %||% 5,
+    plot_dpi = input$plot_dpi %||% 300
+  )
 }
 require_analysis_variables <- function(method, parameters) {
   required <- switch(method,
@@ -50,12 +160,23 @@ require_analysis_variables <- function(method, parameters) {
     penalty = c(panelist = "คอลัมน์ผู้บริโภค", product = "คอลัมน์ผลิตภัณฑ์",
       overall = "คอลัมน์ความชอบโดยรวม", jar = "คอลัมน์ JAR"),
     anova = c(treatment = "ตัวแปรต้น", outcomes = "ตัวแปรตาม"),
-    rcbd = c(treatment = "ตัวแปรต้น", block = "ตัวแปรบล็อก", outcomes = "ตัวแปรตาม"))
+    rcbd = c(treatment = "ตัวแปรต้น", block = "ตัวแปรบล็อก", outcomes = "ตัวแปรตาม"),
+    correlation = c(variables = "ตัวแปรอย่างน้อย 2 ตัวแปร"),
+    plot_bar = switch(parameters$bar_mode %||% "categorical",
+      continuous = c(bar_convar = "ตัวแปรต่อเนื่อง"),
+      counts = c(bar_counts = "คอลัมน์ค่า (Counts)", bar_counts_labels = "คอลัมน์ป้ายชื่อ (Labels)"),
+      c(bar_catvar = "ตัวแปรหมวดหมู่")),
+    plot_box = c(box_var = "ตัวแปรต่อเนื่อง"),
+    plot_hist = c(hist_var = "ตัวแปรต่อเนื่อง"),
+    plot_scatter = c(scat_x = "แกน X", scat_y = "แกน Y"),
+    plot_line = c(line_x = "แกน X", line_y = "แกน Y"))
   for (name in names(required)) {
     values <- parameters[[name]]
     if (!length(values) || anyNA(values) || any(!nzchar(values)))
       stop("กรุณาเลือก", unname(required[[name]]), "ก่อนวิเคราะห์", call. = FALSE)
   }
+  if (identical(method, "correlation") && length(unique(parameters$variables)) < 2L)
+    stop("กรุณาเลือกตัวแปรตัวเลขอย่างน้อย 2 ตัวแปรก่อนวิเคราะห์", call. = FALSE)
   invisible(TRUE)
 }
 
@@ -63,6 +184,9 @@ analysis_function <- function(method) {
   switch(method, frequency = "frequency_analysis", one_sample = "one_sample_analysis",
     independent = "independent_analysis", paired = "paired_analysis", descriptive = "descriptive_analysis",
     anova = "anova_analysis", rcbd = "rcbd_analysis", penalty = "penalty_analysis", twoway = "twoway_analysis",
+    correlation = "correlation_analysis",
+    plot_bar = "plot_bar_analysis", plot_box = "plot_box_analysis", plot_hist = "plot_hist_analysis",
+    plot_scatter = "plot_scatter_analysis", plot_line = "plot_line_analysis",
     stop("Unknown analysis method"))
 }
 # dput uses full precision and escapes names/text as R literals, never as code.
@@ -80,6 +204,18 @@ recipe_columns <- function(method, parameters) {
     penalty = unique(c(parameters$panelist, parameters$product, parameters$overall, parameters$jar)),
     anova = unique(c(parameters$treatment, parameters$outcomes)),
     rcbd = unique(c(parameters$treatment, parameters$block, parameters$outcomes)),
+    correlation = unique(parameters$variables),
+    plot_bar = unique(Filter(function(x) is.character(x) && length(x) == 1L && nzchar(x),
+      c(parameters$bar_catvar, parameters$bar_catgroup, parameters$bar_convar, parameters$bar_congroup1,
+        parameters$bar_congroup2, parameters$bar_counts, parameters$bar_counts_labels, parameters$bar_counts_group))),
+    plot_box = unique(Filter(function(x) is.character(x) && length(x) == 1L && nzchar(x),
+      c(parameters$box_var, parameters$box_group1, parameters$box_group2))),
+    plot_hist = unique(Filter(function(x) is.character(x) && length(x) == 1L && nzchar(x),
+      c(parameters$hist_var, parameters$hist_group))),
+    plot_scatter = unique(Filter(function(x) is.character(x) && length(x) == 1L && nzchar(x),
+      c(parameters$scat_x, parameters$scat_y, parameters$scat_group))),
+    plot_line = unique(Filter(function(x) is.character(x) && length(x) == 1L && nzchar(x),
+      c(parameters$line_x, parameters$line_y, parameters$line_group))),
     descriptive = if (parameters$layout == "wide") parameters$variables else
       unique(c(parameters$category, parameters$observed_value)))
 }
@@ -95,7 +231,9 @@ twoway_recipe_functions <- function() {
 analysis_recipe <- function(method, parameters, caption, data) {
   columns <- recipe_columns(method, parameters)
   packages <- switch(method, frequency = "epiDisplay", anova = "agricolae", rcbd = "agricolae",
-    twoway = "agricolae", character())
+    twoway = "agricolae",
+    plot_bar = "ggplot2", plot_box = "ggplot2", plot_hist = "ggplot2", plot_scatter = "ggplot2", plot_line = "ggplot2",
+    character())
   factor_columns <- switch(method, independent = parameters$group, anova = parameters$treatment,
     rcbd = c(parameters$treatment, parameters$block),
     twoway = c(parameters$factor_a, parameters$factor_b, parameters$block), character())
@@ -125,7 +263,8 @@ analysis_recipe <- function(method, parameters, caption, data) {
     template("summary"),
     if (method == "penalty") penalty_recipe_functions(),
     if (method == "twoway") twoway_recipe_functions(),
-    template(if (method == "rcbd") "anova" else method),
+    if (method %in% PLOT_METHODS) readLines(file.path("R", "plots.R"), encoding = "UTF-8", warn = FALSE),
+    template(if (method == "rcbd") "anova" else if (method %in% PLOT_METHODS) "plot" else method),
     "", "# 4. Full-precision numerical results and descriptive summaries.",
     "result <- list(analyses = analyses, summaries = summaries, usage = usage)",
     "for (label in names(analyses)) {",

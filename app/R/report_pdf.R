@@ -160,6 +160,12 @@ write_pdf_report <- function(result, caption, file, settings = character(), gene
     for (outcome in utils::head(result$outcomes, TWOWAY_MAX_PLOTS)) local({ o <- outcome
       plot_pages[[length(plot_pages) + 1L]] <<- list(title = paste("Interaction plot —", o), kind = "twoway", outcome = o) })
   }
+  if (identical(result$method, "correlation") && isTRUE(result$corr_plots)) {
+    plot_pages[[length(plot_pages) + 1L]] <- list(title = "แผนภาพเมทริกซ์สหสัมพันธ์", kind = "correlation")
+  }
+  if (isTRUE(result$is_standalone_plot) && !is.null(result$gg_plot)) {
+    plot_pages[[length(plot_pages) + 1L]] <- list(title = unname(METHOD_LABELS[[result$method]]), kind = "standalone_gg")
+  }
   total_pages <- length(pages) + length(plot_pages)
 
   # ---- render every page with ragg and collect the rasters ----
@@ -191,6 +197,11 @@ write_pdf_report <- function(result, caption, file, settings = character(), gene
         plot_penalty_drop(result$penalty_numeric, spec$product, result$pct_threshold, result$drop_threshold)
       } else if (identical(spec$kind, "twoway")) {
         plot_twoway_interaction(result$twoway[[spec$outcome]]$cells, spec$outcome, result$factor_a, result$factor_b)
+      } else if (identical(spec$kind, "correlation")) {
+        plot_correlation_matrix(result)
+      } else if (identical(spec$kind, "standalone_gg")) {
+        vp <- grid::viewport(x = 0.5, y = 0.48, width = grid::unit(usable_w, "in"), height = grid::unit(page_h - top - bottom - 0.2, "in"))
+        print(result$gg_plot, vp = vp)
       } else {
         plot_penalty_stacked(result$frequency_numeric, result$products, result$attributes)
       }

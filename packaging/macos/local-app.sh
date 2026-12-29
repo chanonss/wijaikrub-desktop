@@ -43,8 +43,21 @@ plutil -lint "$APP/Contents/Resources/en.lproj/InfoPlist.strings" "$APP/Contents
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 xattr -cr "$APP"
-codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/WijaiKrub"
-codesign --force --sign - --timestamp=none "$APP"
+
+SIGN_ID="${MACOS_SIGN_IDENTITY:--}"
+ENTITLEMENTS="$ROOT/packaging/macos/entitlements.plist"
+if [[ "$SIGN_ID" == "-" ]]; then
+  codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/WijaiKrub"
+  codesign --force --sign - --timestamp=none "$APP"
+else
+  echo "==> signing bundled R shared libraries with Developer ID ($SIGN_ID)"
+  find "$APP/Contents/Resources/app/.local/R-library" -type f \( -name "*.so" -o -name "*.dylib" \) -print0 \
+    | while IFS= read -r -d '' lib; do
+        codesign --force --sign "$SIGN_ID" --timestamp --options runtime "$lib"
+      done
+  codesign --force --sign "$SIGN_ID" --timestamp --options runtime --entitlements "$ENTITLEMENTS" "$APP/Contents/MacOS/WijaiKrub"
+  codesign --force --sign "$SIGN_ID" --timestamp --options runtime --entitlements "$ENTITLEMENTS" "$APP"
+fi
 codesign --verify --strict --verbose=2 "$APP"
 
 echo "==> done: $APP"

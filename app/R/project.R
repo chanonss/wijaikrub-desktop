@@ -32,6 +32,29 @@ project_input_ids <- function(method) {
     penalty = c(panelist = "penalty_panelist", product = "penalty_product", overall = "penalty_overall",
       jar = "penalty_jar", pct = "penalty_pct", drop = "penalty_drop", alpha = "penalty_alpha",
       model = "penalty_model"),
+    correlation = c(variables = "corr_variables", pearson = "corr_pearson", spearman = "corr_spearman",
+      kendall = "corr_kendall", sig = "corr_sig", flag = "corr_flag", show_n = "corr_n",
+      ci = "corr_ci", ci_width = "corr_ci_width", hypothesis = "corr_hypothesis",
+      plots = "corr_plots", plot_dens = "corr_plot_dens", plot_stats = "corr_plot_stats"),
+    plot_bar = c(bar_mode = "plot_bar_mode", bar_catvar = "plot_bar_catvar", bar_catgroup = "plot_bar_catgroup",
+      bar_convar = "plot_bar_convar", bar_congroup1 = "plot_bar_congroup1", bar_congroup2 = "plot_bar_congroup2",
+      bar_counts = "plot_bar_counts", bar_counts_labels = "plot_bar_counts_labels", bar_counts_group = "plot_bar_counts_group",
+      bar_width = "plot_bar_width", bar_type = "plot_bar_type", value_labels = "plot_bar_value_labels",
+      error_bars = "plot_error_bars", ci_width = "plot_ci_width", palette = "plot_palette", flip_axes = "plot_flip_axes"),
+    plot_box = c(box_var = "plot_box_var", box_group1 = "plot_box_group1", box_group2 = "plot_box_group2",
+      box_width = "plot_box_width", box_outliers = "plot_box_outliers", box_notch = "plot_box_notch",
+      palette = "plot_palette", flip_axes = "plot_flip_axes"),
+    plot_hist = c(hist_var = "plot_hist_var", hist_group = "plot_hist_group", hist_bins = "plot_hist_bins",
+      hist_line = "plot_hist_line", hist_density = "plot_hist_density", hist_bw_type = "plot_hist_bw_type",
+      hist_bw = "plot_hist_bw", palette = "plot_palette", flip_axes = "plot_flip_axes"),
+    plot_scatter = c(scat_x = "plot_scat_x", scat_y = "plot_scat_y", scat_group = "plot_scat_group",
+      scat_point_size = "plot_scat_point_size", scat_reg_line = "plot_scat_reg_line",
+      scat_line_method = "plot_scat_line_method", scat_line_se = "plot_scat_line_se",
+      palette = "plot_palette", flip_axes = "plot_flip_axes"),
+    plot_line = c(line_mode = "plot_line_mode", line_x = "plot_line_x", line_y = "plot_line_y",
+      line_group = "plot_line_group", line_show_line = "plot_line_show_line", line_show_point = "plot_line_show_point",
+      line_agg = "plot_line_agg", error_bars = "plot_error_bars", ci_width = "plot_ci_width",
+      palette = "plot_palette", flip_axes = "plot_flip_axes"),
     stop("Unknown analysis method"))
 }
 
@@ -48,7 +71,11 @@ project_parameter_labels <- function() c(
   posthoc_pval = "แสดงค่า p-value ในเมทริกซ์", report_table = "ตารางสถิติเชิงพรรณนา (Mean ± S.D.)",
   panelist = "คอลัมน์ผู้บริโภค", product = "คอลัมน์ผลิตภัณฑ์", overall = "คอลัมน์ความชอบโดยรวม",
   jar = "คอลัมน์ JAR", pct = "เกณฑ์สัดส่วนผู้บริโภค (%)", drop = "เกณฑ์ Mean drop",
-  alpha = "ระดับนัยสำคัญ (α)", model = "แบบจำลอง", low = "ป้ายระดับต่ำ", high = "ป้ายระดับสูง")
+  alpha = "ระดับนัยสำคัญ (α)", model = "แบบจำลอง", low = "ป้ายระดับต่ำ", high = "ป้ายระดับสูง",
+  pearson = "Pearson's r", spearman = "Spearman's rho", kendall = "Kendall's tau-b",
+  sig = "แสดงค่า p-value", flag = "ทำเครื่องหมายนัยสำคัญ", show_n = "แสดงจำนวนข้อมูล (N)",
+  ci = "ช่วงความเชื่อมั่น (CI)", ci_width = "ระดับความเชื่อมั่น (%)", hypothesis = "สมมติฐาน",
+  plots = "แผนภาพเมทริกซ์สหสัมพันธ์", plot_dens = "เส้นความหนาแน่นแนวทแยง", plot_stats = "แสดงค่าสถิติบนแผนภาพ")
 
 project_describe_parameters <- function(parameters) {
   labels <- project_parameter_labels()

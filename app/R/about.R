@@ -12,6 +12,7 @@ about_package_info <- function() {
     agricolae = "เปรียบเทียบค่าเฉลี่ยหลัง ANOVA (DMRT, LSD, HSD)",
     officer = "สร้างและส่งออกรายงาน Microsoft Word (.docx)",
     flextable = "จัดรูปแบบตารางวิชาการในเอกสาร Word",
+    ggplot2 = "สร้างแผนภาพทางสถิติ (Bar, Box, Histogram, Scatter, Line)",
     ragg = "เรนเดอร์ข้อความภาษาไทยและกราฟความละเอียดสูงสำหรับ PDF/PNG",
     zip = "บีบอัดและอ่านไฟล์โครงการ (.wijai) และชุดไฟล์วิเคราะห์ (.zip)",
     jsonlite = "อ่านและบันทึกการตั้งค่าโครงการและแม่แบบ (JSON)"
@@ -86,6 +87,8 @@ about_page_ui <- function() {
               tags$li("การทดสอบค่าที (One-sample, Independent-sample และ Paired-sample t-test)"),
               tags$li("การวิเคราะห์ความแปรปรวน One-way, RCBD และ Two-way ANOVA (Factorial, Type III SS)"),
               tags$li("การเปรียบเทียบค่าเฉลี่ยรายคู่ด้วย DMRT, LSD และ Tukey HSD"),
+              tags$li("เมทริกซ์สหสัมพันธ์ (Correlation Matrix: Pearson's r, Spearman's rho, Kendall's tau-b พร้อมแผนภาพ)"),
+              tags$li("แท็บแผนภาพอิสระ (Bar Plot, Box Plot, Histogram, Scatter Plot, Line Plot) ส่งออก PNG 300 dpi และ PDF เวกเตอร์"),
               tags$li("Penalty analysis จากข้อมูล Just-About-Right (JAR) พร้อมแผนภาพ mean drop และแผนภูมิแท่งซ้อน"),
               tags$li("ส่งออกรายงาน Word (.docx), PDF, ข้อมูล CSV, สคริปต์ R แบบทำงานอิสระ และไฟล์โครงการ (.wijai)")
             )

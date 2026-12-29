@@ -28,5 +28,23 @@ hdiutil create \
   -format UDZO \
   "$OUT_DMG"
 
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
+  echo "==> signing $OUT_DMG with Developer ID ($MACOS_SIGN_IDENTITY)"
+  codesign --force --sign "$MACOS_SIGN_IDENTITY" --timestamp "$OUT_DMG"
+  codesign --verify --verbose=2 "$OUT_DMG"
+fi
+
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ]]; then
+  echo "==> submitting $OUT_DMG for Apple notarization"
+  xcrun notarytool submit "$OUT_DMG" \
+    --apple-id "$APPLE_ID" \
+    --team-id "$APPLE_TEAM_ID" \
+    --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+    --wait
+  echo "==> stapling notarization ticket to $OUT_DMG"
+  xcrun stapler staple "$OUT_DMG"
+  xcrun stapler validate "$OUT_DMG"
+fi
+
 ls -lh "$OUT_DMG"
 echo "==> done: $OUT_DMG"

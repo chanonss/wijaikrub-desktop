@@ -1,35 +1,18 @@
 # WijaiKrub (วิจัยครับ)
 
-โปรแกรมวิเคราะห์สถิติภาษาไทยบนเดสก์ท็อปในชุด **KrubOffice** — ประมวลผลด้วย R บนเครื่องของผู้ใช้ 100%
+โปรแกรมวิเคราะห์สถิติและสร้างแผนภาพสำหรับงานวิจัยภาษาไทยแบบเดสก์ท็อป ในชุด **KrubOffice**  
+**ใช้งานฟรี ไม่มีค่าใช้จ่าย · โอเพนซอร์ส (GNU GPL-3.0) · ประมวลผลออฟไลน์บนเครื่อง 100%**
 
-## Features (v0.1.0)
-- **KrubOffice Liquid Glass UI (Light-only)** with **Tabler Icons** and native macOS system typography
-- **Variables & Data (`② ตัวแปรและข้อมูล`):** Variable Setup (rename, measure type, data type, custom missing values, value labels, explicit level ordering), Compute Variable (`MEAN`, `SUM`, `SD`, `Z`, `LOG10`, custom R formulas), Transform / Recode (4/5/7-point Likert reverse-scoring, numeric binning, custom recode), Row Filters, and Undo
-- **Statistical Analyses (`③ วิเคราะห์`):**
-  - Descriptives (4 categorized sub-groups + Histogram / Boxplot) & Frequencies
-  - One-sample, Independent-sample (Welch / Student's), and Paired-sample t-tests
-  - One-way, RCBD, and Two-way (Factorial, Type III SS) ANOVA with DMRT / LSD / Tukey HSD, optional CLD letter table, pairwise p-value matrix, and optional Mean ± S.D. report table
-  - Penalty analysis (JAR) with mean-drop and stacked-bar charts
-- **Exports (`④ ส่งออก`):** Microsoft Word (`.docx`), Thai PDF (`ragg`), CSV, standalone RStudio script (`.R`), analysis bundle (`.zip`), and WijaiKrub project/template files (`.wijai`)
+## ความสามารถหลัก
+- **จัดการตัวแปรและข้อมูล:** นำเข้า `.csv`, `.xls`, `.xlsx`, `.ods` · ตั้งค่าตัวแปร คำนวณตัวแปรใหม่ แปลงรหัส/กลับด้านคะแนน Likert และกรองแถวข้อมูล
+- **การวิเคราะห์ทางสถิติ:** สถิติเชิงพรรณนา (Descriptives, Frequencies), t-tests (One-sample, Independent, Paired), ANOVA (One-way, RCBD, Two-way Factorial + Post Hoc DMRT/LSD/HSD), Correlation Matrix (Pearson, Spearman, Kendall) และ Penalty analysis (JAR)
+- **แผนภาพสำหรับงานวิจัย (`ggplot2`):** Bar Plot, Box Plot, Histogram, Scatter Plot และ Line Plot ส่งออก PNG 300 dpi และ PDF
+- **รายงานสะสมแบบต่อเนื่องและการส่งออก:** สร้างหลายตารางและหลายแผนภาพต่อเนื่องในรายงานเดียว แล้วส่งออกเป็น Word (`.docx`), PDF, โค้ด R (`.R`), ข้อมูล `.csv` และไฟล์โครงการ `.wijai`
 
-## Local Development (macOS)
+## ดาวน์โหลดตัวติดตั้ง
+ดาวน์โหลดเวอร์ชันล่าสุดสำหรับ **macOS (.dmg)** และ **Windows (.exe)** ได้ที่หน้า **[Releases](https://github.com/chanonss/wijaikrub-desktop/releases)**
 
-1. Install R 4.2+ from https://cran.r-project.org
-2. Install required CRAN packages into `app/.local/R-library`:
-   ```bash
-   Rscript packaging/install-r-deps.R
-   ```
-3. Build and sign the local macOS app bundle:
-   ```bash
-   packaging/macos/local-app.sh
-   open build/WijaiKrub.app
-   ```
-
-## Planned Installers (macOS & Windows)
-- **macOS (`.dmg`):** Native Swift `Cocoa` + `WKWebView` launcher (`macos/WijaiKrubDesktop.swift`) bundling `app/` and R library.
-- **Windows (`.exe`):** Native WebView2 launcher + portable R runtime packaged with Inno Setup.
-
-## Credits
-- **R** (The R Foundation for Statistical Computing, GNU GPL-2 / GPL-3) and CRAN packages (`shiny`, `DT`, `readxl`, `readODS`, `epiDisplay`, `agricolae`, `officer`, `flextable`, `ragg`, `zip`, `jsonlite`)
-- **Tabler Icons** by Paweł Kuna (MIT License)
-- **KrubOffice UI (`krub-ui`)** Liquid Glass design system
+## สัญญาอนุญาตและข้อตกลงการใช้งาน
+- สัญญาอนุญาตซอฟต์แวร์: [GNU GPL-3.0](LICENSE)
+- เครดิตซอฟต์แวร์และแพ็กเกจโอเพนซอร์ส: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+- ข้อตกลงการใช้งาน (ไทย / English): [USER-AGREEMENT.md](USER-AGREEMENT.md)

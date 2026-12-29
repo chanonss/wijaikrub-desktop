@@ -3,6 +3,9 @@ library(shiny)
 source(file.path("R", "analysis.R"), local = TRUE)
 source(file.path("R", "penalty.R"), local = TRUE)
 source(file.path("R", "twoway.R"), local = TRUE)
+source(file.path("R", "correlation.R"), local = TRUE)
+source(file.path("R", "plots.R"), local = TRUE)
+source(file.path("R", "feed.R"), local = TRUE)
 source(file.path("R", "project.R"), local = TRUE)
 source(file.path("R", "report_pdf.R"), local = TRUE)
 source(file.path("R", "about.R"), local = TRUE)
@@ -365,8 +368,30 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
   # Choosing a new file in the upload control replaces whatever a project supplied.
   observeEvent(input[[upload_input_id()]], project_data(NULL), ignoreInit = TRUE)
 
-  choose_method <- function(method) {
+  # Jamovi-style Continuous Report Feed: completed analyses & plots stay pinned in order.
+  report_feed <- reactiveVal(list())
+  feed_next_id <- reactiveVal(1L)
+  method_instance <- reactiveVal(0L)
+
+  pin_current_result <- function() {
+    res <- isolate(analysis_result())
+    if (is.null(res)) return(invisible(FALSE))
+    feed <- isolate(report_feed())
+    nid <- isolate(feed_next_id())
+    feed_next_id(nid + 1L)
+    feed[[length(feed) + 1L]] <- feed_make_item(nid, res)
+    report_feed(feed)
+    invisible(TRUE)
+  }
+
+  choose_method <- function(method, pin_existing = TRUE) {
     removeNotification("analysis-reset")
+    if (isTRUE(pin_existing)) pin_current_result()
+    analysis_result(NULL)
+    analysis_error(NULL)
+    analysis_pending(NULL)
+    updateTextInput(session, "caption", value = "")
+    method_instance(isolate(method_instance()) + 1L)
     selected_method(method)
     current_page("analysis")
   }
@@ -389,6 +414,18 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized()); choose_method("penalty") })
   observeEvent(input$choose_twoway, {
     req(authorized()); choose_method("twoway") })
+  observeEvent(input$choose_correlation, {
+    req(authorized()); choose_method("correlation") })
+  observeEvent(input$choose_plot_bar, {
+    req(authorized()); choose_method("plot_bar") })
+  observeEvent(input$choose_plot_box, {
+    req(authorized()); choose_method("plot_box") })
+  observeEvent(input$choose_plot_hist, {
+    req(authorized()); choose_method("plot_hist") })
+  observeEvent(input$choose_plot_scatter, {
+    req(authorized()); choose_method("plot_scatter") })
+  observeEvent(input$choose_plot_line, {
+    req(authorized()); choose_method("plot_line") })
   observeEvent(input$back_home, {
     req(authorized())
     removeNotification("analysis-reset")
@@ -433,11 +470,12 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     data_prep(next_prep)
   }
 
-  # Reset data-prep state whenever a new file is loaded.
+  # Reset data-prep state and report feed whenever a new file is loaded.
   observeEvent(current_file(), {
     req(authorized())
     data_prep(empty_data_prep())
     prep_undo_stack(list())
+    report_feed(list())
     readable <- tryCatch({ read_uploaded_data(current_file()); TRUE }, error = function(error) FALSE)
     if (readable) session$sendCustomMessage("workspace-uploaded", list(time = as.numeric(Sys.time())))
   }, ignoreInit = TRUE)
@@ -822,7 +860,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
 
   output$method_controls <- renderUI({
     req(authorized())
-    if (!nzchar(selected_method())) return(div(class = "setup-empty", "เลือกวิธีวิเคราะห์จากเมนู ‘วิเคราะห์’ ด้านบน"))
+    method_instance()  # Re-render fresh controls when starting a new instance of the same method
+    if (!nzchar(selected_method())) return(div(class = "setup-empty", "เลือกวิธีวิเคราะห์จากเมนู ‘วิเคราะห์’ หรือ ‘แผนภาพ’ ด้านบน"))
     if (is.null(current_file())) return(div(class = "setup-empty", "นำเข้าข้อมูลเพื่อเลือกตัวแปรและตั้งค่าการวิเคราะห์"))
     data <- tryCatch(uploaded_data(), error = function(error) NULL)
     if (is.null(data)) return(NULL)
@@ -969,7 +1008,181 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           div(class = "krub-opt-body krub-circle-group",
             checkboxGroupInput("descriptive_visualizations", NULL,
               choices = c("ฮิสโตแกรม (Histogram)" = "histogram", "แผนภาพกล่อง (Boxplot)" = "boxplot"),
-              selected = c("histogram", "boxplot"), inline = TRUE))))
+              selected = c("histogram", "boxplot"), inline = TRUE)))),
+      correlation = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("corr_variables", "ตัวแปรที่ต้องการวิเคราะห์ (อย่างน้อย 2 ตัวแปร)", numeric_columns, multiple = TRUE)),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("สัมประสิทธิ์และตัวเลือกเพิ่มเติม (Coefficients & Options)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "ค่าสัมประสิทธิ์สหสัมพันธ์"),
+                checkboxInput("corr_pearson", "Pearson's r", TRUE),
+                checkboxInput("corr_spearman", "Spearman's rho", FALSE),
+                checkboxInput("corr_kendall", "Kendall's tau-b", FALSE)),
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "ตัวเลือกเพิ่มเติม"),
+                checkboxInput("corr_sig", "แสดงค่า p-value", TRUE),
+                checkboxInput("corr_flag", "ทำเครื่องหมายนัยสำคัญ (*, **, ***)", FALSE),
+                checkboxInput("corr_n", "แสดงจำนวนข้อมูล (N)", FALSE),
+                checkboxInput("corr_ci", "ช่วงความเชื่อมั่น (CI)", FALSE),
+                conditionalPanel(condition = "input.corr_ci",
+                  div(style = "padding-left: 20px; max-width: 160px;",
+                    numericInput("corr_ci_width", "ระดับความเชื่อมั่น (%)", value = 95, min = 50, max = 99.9, step = 1))))))),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("สมมติฐานและแผนภาพ (Hypothesis & Plot)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup",
+                div(class = "krub-subgroup-title", "สมมติฐาน (Hypothesis)"),
+                radioButtons("corr_hypothesis", NULL,
+                  c("มีความสัมพันธ์กัน (≠ 0)" = "corr",
+                    "ความสัมพันธ์ทางบวก (> 0)" = "pos",
+                    "ความสัมพันธ์ทางลบ (< 0)" = "neg"),
+                  selected = "corr")),
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "แผนภาพ (Plot)"),
+                checkboxInput("corr_plots", "แผนภาพเมทริกซ์สหสัมพันธ์", FALSE),
+                conditionalPanel(condition = "input.corr_plots",
+                  div(style = "padding-left: 20px;",
+                    checkboxInput("corr_plot_dens", "เส้นความหนาแน่นแนวทแยง", FALSE),
+                    checkboxInput("corr_plot_stats", "แสดงค่าสถิติบนแผนภาพ", FALSE)))))))),
+      plot_bar = tagList(
+        radioButtons("plot_bar_mode", "รูปแบบข้อมูล (Variable type)",
+          c("หมวดหมู่ (Categorical)" = "categorical", "ต่อเนื่อง (Continuous)" = "continuous", "ค่าที่สรุปแล้ว (Counts)" = "counts"),
+          selected = "categorical", inline = TRUE),
+        variable_picker(data,
+          conditionalPanel(condition = "input.plot_bar_mode === 'categorical'",
+            variable_target("plot_bar_catvar", "ตัวแปรหมวดหมู่ (Categorical)", columns),
+            variable_target("plot_bar_catgroup", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
+          conditionalPanel(condition = "input.plot_bar_mode === 'continuous'",
+            variable_target("plot_bar_convar", "ตัวแปรต่อเนื่อง (ตัวเลข)", numeric_columns),
+            variable_target("plot_bar_congroup1", "ตัวแปรจัดกลุ่ม 1", columns),
+            variable_target("plot_bar_congroup2", "ตัวแปรจัดกลุ่ม 2 (ไม่บังคับ)", columns)),
+          conditionalPanel(condition = "input.plot_bar_mode === 'counts'",
+            variable_target("plot_bar_counts", "คอลัมน์ค่า (Counts · ตัวเลข)", numeric_columns),
+            variable_target("plot_bar_counts_labels", "คอลัมน์ป้ายชื่อ (Labels)", columns),
+            variable_target("plot_bar_counts_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns))),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("ตั้งค่าแผนภูมิแท่ง (Bar Options)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "รูปแบบแท่ง"),
+                numericInput("plot_bar_width", "ความกว้างแท่ง (Width)", value = 0.75, min = 0.1, max = 1, step = 0.05),
+                selectInput("plot_bar_type", "การจัดวางกลุ่ม",
+                  c("เคียงข้าง (Grouped)" = "grouped", "ซ้อนทับ (Stacked)" = "stacked"), selected = "grouped", selectize = FALSE),
+                checkboxInput("plot_bar_value_labels", "แสดงตัวเลขบนแท่ง", FALSE),
+                checkboxInput("plot_flip_axes", "สลับแกน X / Y (Flip axes)", FALSE)),
+              div(class = "krub-subgroup",
+                div(class = "krub-subgroup-title", "แถบความคลาดเคลื่อน (Continuous)"),
+                selectInput("plot_error_bars", "Error bars",
+                  c("ไม่แสดง (None)" = "none", "ส่วนเบี่ยงเบนมาตรฐาน (S.D.)" = "sd",
+                    "ความคลาดเคลื่อนมาตรฐาน (S.E.)" = "se", "ช่วงความเชื่อมั่น (CI)" = "ci"),
+                  selected = "none", selectize = FALSE),
+                conditionalPanel(condition = "input.plot_error_bars === 'ci'",
+                  numericInput("plot_ci_width", "ระดับความเชื่อมั่น (%)", value = 95, min = 50, max = 99.9, step = 1)),
+                conditionalPanel(condition = "input.plot_error_bars !== 'none'",
+                  numericInput("plot_eb_width", "ความกว้างหัว Error bar", value = 0.15, min = 0.02, max = 0.8, step = 0.05),
+                  numericInput("plot_eb_size", "ความหนาเส้น Error bar", value = 0.55, min = 0.2, max = 2.5, step = 0.1)))))),
+        plot_shared_controls(has_x_range = FALSE)),
+      plot_box = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("plot_box_var", "ตัวแปรต่อเนื่อง (ตัวเลข)", numeric_columns),
+          variable_target("plot_box_group1", "ตัวแปรจัดกลุ่ม 1 (ไม่บังคับ)", columns),
+          variable_target("plot_box_group2", "ตัวแปรจัดกลุ่ม 2 (ไม่บังคับ)", columns)),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("ตั้งค่าแผนภาพกล่อง (Box Options)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "การแสดงผล"),
+                checkboxInput("plot_box_outliers", "แสดงค่าผิดปกติ (Outliers)", TRUE),
+                checkboxInput("plot_box_notch", "แสดงรอยบากมัธยฐาน (Notch)", FALSE),
+                checkboxInput("plot_flip_axes", "สลับแกน X / Y (Flip axes)", FALSE)),
+              div(class = "krub-subgroup",
+                div(class = "krub-subgroup-title", "ขนาดกล่อง"),
+                numericInput("plot_box_width", "ความกว้างกล่อง (Width)", value = 0.5, min = 0.1, max = 1, step = 0.05))))),
+        plot_shared_controls(has_x_range = FALSE)),
+      plot_hist = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("plot_hist_var", "ตัวแปรต่อเนื่อง (ตัวเลข)", numeric_columns),
+          variable_target("plot_hist_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("ตั้งค่าฮิสโตแกรม (Histogram Options)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "ชั้นข้อมูลที่แสดง"),
+                checkboxInput("plot_hist_bins", "แสดงแท่งฮิสโตแกรม (Bins)", TRUE),
+                checkboxInput("plot_hist_line", "แสดงเส้นเชื่อมความถี่ (Freq poly)", FALSE),
+                checkboxInput("plot_hist_density", "แสดงเส้นความหนาแน่น (Density)", FALSE),
+                checkboxInput("plot_flip_axes", "สลับแกน X / Y (Flip axes)", FALSE)),
+              div(class = "krub-subgroup",
+                div(class = "krub-subgroup-title", "ความกว้างแท่งและความโปร่งแสง"),
+                selectInput("plot_hist_bw_type", "ความกว้างช่วง (Bin width)",
+                  c("อัตโนมัติ (Auto)" = "auto", "กำหนดเอง (Manual)" = "manual"), selected = "auto", selectize = FALSE),
+                conditionalPanel(condition = "input.plot_hist_bw_type === 'manual'",
+                  numericInput("plot_hist_bw", "ค่า Bin width", value = 0.5, min = 0.001, step = 0.1)),
+                numericInput("plot_hist_bin_opacity", "ความทึบแท่ง (0–1)", value = 0.85, min = 0.05, max = 1, step = 0.05),
+                numericInput("plot_hist_dens_opacity", "ความทึบพื้นที่ Density (0–1)", value = 0.25, min = 0, max = 1, step = 0.05))))),
+        plot_shared_controls(has_x_range = TRUE)),
+      plot_scatter = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("plot_scat_x", "แกน X (ตัวเลข)", numeric_columns),
+          variable_target("plot_scat_y", "แกน Y (ตัวเลข)", numeric_columns),
+          variable_target("plot_scat_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("ตั้งค่าแผนภาพการกระจาย (Scatter Options)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "จุดข้อมูล"),
+                numericInput("plot_scat_point_size", "ขนาดจุด (Point size)", value = 2.2, min = 0.5, max = 8, step = 0.2),
+                checkboxInput("plot_flip_axes", "สลับแกน X / Y (Flip axes)", FALSE)),
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "เส้นแนวโน้ม (Regression Line)"),
+                checkboxInput("plot_scat_reg_line", "แสดงเส้นแนวโน้ม", FALSE),
+                conditionalPanel(condition = "input.plot_scat_reg_line",
+                  selectInput("plot_scat_line_method", "รูปแบบเส้น",
+                    c("เส้นตรง (Linear)" = "linear", "เส้นโค้งเรียบ (Smooth)" = "smooth"), selected = "linear", selectize = FALSE),
+                  checkboxInput("plot_scat_line_se", "แสดงแถบความเชื่อมั่น 95% (CI)", TRUE)))))),
+        plot_shared_controls(has_x_range = TRUE)),
+      plot_line = tagList(numeric_hint,
+        radioButtons("plot_line_mode", "รูปแบบการแสดงข้อมูล (Data display)",
+          c("ค่าสรุปตามกลุ่ม (Aggregated)" = "aggregated", "ข้อมูลรายจุด (Individual points)" = "individual"),
+          selected = "aggregated", inline = TRUE),
+        variable_picker(data,
+          variable_target("plot_line_x", "แกน X", columns),
+          variable_target("plot_line_y", "แกน Y (ตัวเลข)", numeric_columns),
+          variable_target("plot_line_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
+        tags$details(class = "krub-opt-box", open = NA,
+          tags$summary("ตั้งค่ากราฟเส้น (Line Options)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "เส้นและจุด"),
+                checkboxInput("plot_line_show_line", "แสดงเส้นเชื่อม (Lines)", TRUE),
+                checkboxInput("plot_line_show_point", "แสดงจุดข้อมูล (Points)", TRUE),
+                numericInput("plot_line_size", "ความหนาเส้น", value = 0.9, min = 0.2, max = 3, step = 0.1),
+                numericInput("plot_line_point_size", "ขนาดจุด", value = 2.4, min = 0.5, max = 8, step = 0.2),
+                checkboxInput("plot_flip_axes", "สลับแกน X / Y (Flip axes)", FALSE)),
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "การสรุปผลและการแยกกลุ่ม"),
+                conditionalPanel(condition = "input.plot_line_mode === 'aggregated'",
+                  selectInput("plot_line_agg", "ค่าสรุป (Aggregate)",
+                    c("ค่าเฉลี่ย (Mean)" = "mean", "มัธยฐาน (Median)" = "median"), selected = "mean", selectize = FALSE),
+                  selectInput("plot_error_bars", "Error bars",
+                    c("ไม่แสดง (None)" = "none", "ส่วนเบี่ยงเบนมาตรฐาน (S.D.)" = "sd",
+                      "ความคลาดเคลื่อนมาตรฐาน (S.E.)" = "se", "ช่วงความเชื่อมั่น (CI)" = "ci"),
+                    selected = "none", selectize = FALSE),
+                  conditionalPanel(condition = "input.plot_error_bars === 'ci'",
+                    numericInput("plot_ci_width", "ระดับความเชื่อมั่น (%)", value = 95, min = 50, max = 99.9, step = 1))),
+                checkboxInput("plot_line_diff_color", "แยกสีตามกลุ่ม", TRUE),
+                checkboxInput("plot_line_diff_lty", "แยกชนิดเส้นตามกลุ่ม", FALSE),
+                checkboxInput("plot_line_diff_shape", "แยกสัญลักษณ์จุดตามกลุ่ม", FALSE))))),
+        plot_shared_controls(has_x_range = FALSE))
     )
   })
 
@@ -1082,6 +1295,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     analysis_result(NULL)
     analysis_error(NULL)
     analysis_pending(NULL)
+    report_feed(list())
     # A fresh upload binding also ignores any late completion of the old upload.
     # Only the upload binding changes; the workspace and panel sizes stay intact.
     project_data(NULL)
@@ -1269,19 +1483,71 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
   output$analysis_name <- renderText({
     req(authorized()); if (nzchar(selected_method())) METHOD_LABELS[[selected_method()]] else "" })
 
+  observeEvent(input$pin_current_result, {
+    req(authorized())
+    if (isTRUE(pin_current_result())) {
+      showNotification("เก็บผลลัพธ์ลงในรายงานสะสมแล้ว · สามารถเปลี่ยนตัวแปรเพื่อสร้างรายการถัดไปได้เลย",
+        type = "message", duration = 3)
+    }
+  })
+
+  observeEvent(input$feed_delete_id, {
+    req(authorized())
+    del_id <- as.integer(input$feed_delete_id)
+    feed <- Filter(function(x) !identical(x$id, del_id), report_feed())
+    report_feed(feed)
+  })
+
+  observeEvent(input$feed_clear_all, {
+    req(authorized())
+    report_feed(list())
+    showNotification("ล้างรายงานสะสมทั้งหมดแล้ว", type = "message", duration = 2)
+  })
+
+  observeEvent(input$feed_edit_id, {
+    req(authorized())
+    edit_id <- as.integer(input$feed_edit_id)
+    feed <- report_feed()
+    idx <- which(vapply(feed, function(x) identical(x$id, edit_id), logical(1)))
+    if (!length(idx)) return()
+    item <- feed[[idx[1L]]]
+    pin_current_result()
+    remaining <- Filter(function(x) !identical(x$id, edit_id), isolate(report_feed()))
+    report_feed(remaining)
+    choose_method(item$method, pin_existing = FALSE)
+    updateTextInput(session, "caption", value = item$caption %||% "")
+    session$sendCustomMessage("project-restore",
+      list(inputs = project_inputs(item$method, item$parameters, item$result$plot_size)))
+  })
+
   output$report_content <- renderUI({
     req(authorized())
+    feed <- report_feed()
     error_message <- analysis_error()
-    if (!is.null(error_message)) {
-      return(div(class = "analysis-error", strong("ไม่สามารถวิเคราะห์ได้"), p(error_message)))
-    }
     result <- analysis_result()
+
+    feed_ui <- if (length(feed)) tagList(
+      div(class = "krub-feed-bar",
+        span(class = "krub-feed-summary", paste0("รายงานสะสม: ", length(feed), " รายการ")),
+        actionButton("feed_clear_all", "ล้างรายงานสะสม", class = "btn-quiet krub-mini-btn")),
+      lapply(seq_along(feed), function(i) feed_render_card_ui(feed[[i]], i))
+    )
+
+    if (!is.null(error_message)) {
+      return(tagList(feed_ui, div(class = "analysis-error", strong("ไม่สามารถวิเคราะห์ได้"), p(error_message))))
+    }
     if (is.null(result)) {
+      if (length(feed)) {
+        return(tagList(feed_ui,
+          div(class = "krub-active-pending",
+            strong("พร้อมสร้างรายการถัดไป"),
+            p(analysis_pending() %||% "เลือกตัวแปรทางด้านซ้าย ผลลัพธ์จะปรากฏต่อท้ายรายการด้านบนโดยอัตโนมัติ"))))
+      }
       return(div(
         class = "empty-state",
         div(class = "empty-orbit", "x̄"),
         h3("พร้อมวิเคราะห์เมื่อคุณพร้อม"),
-        p("อัปโหลดข้อมูล เลือกวิธีวิเคราะห์และตัวแปร ผลลัพธ์จะแสดงโดยอัตโนมัติ"),
+        p("อัปโหลดข้อมูล เลือกวิธีวิเคราะห์หรือแผนภาพและตัวแปร ผลลัพธ์จะแสดงโดยอัตโนมัติ"),
         if (!is.null(analysis_pending())) p(class = "pending-hint", role = "status", analysis_pending())
       ))
     }
@@ -1290,7 +1556,21 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       "px"
     )
     boxplot_height <- paste0(max(320, length(result$plot_series) * 44 + 100), "px")
-    tagList(
+    active_card <- div(class = "krub-active-card",
+      div(class = "krub-active-head",
+        span(class = "krub-active-badge", paste0("#", length(feed) + 1L, " · กำลังแก้ไข (", METHOD_LABELS[[result$method]], ")")),
+        actionButton("pin_current_result", "+ เก็บไว้ในรายงาน", class = "btn-quiet krub-mini-btn")),
+      # Standalone ggplot2 Plots (Bar, Box, Histogram, Scatter, Line) — plot first, summary table below
+      if (isTRUE(result$is_standalone_plot)) div(
+        class = "descriptive-plot penalty-plot",
+        div(class = "penalty-plot-head", h3(METHOD_LABELS[[result$method]]),
+          div(style = "display:flex; gap:8px;",
+            downloadButton("standalone_plot_png", "บันทึกภาพ PNG", class = "btn-quiet"),
+            downloadButton("standalone_plot_pdf", "บันทึกภาพ PDF", class = "btn-quiet"))),
+        plotOutput("standalone_plot",
+          width = paste0(round(result$plot_size$width * 96), "px"),
+          height = paste0(round(result$plot_size$height * 96), "px"))
+      ),
       # ANOVA results: one titled table per dependent variable (and per kind of table).
       if (!is.null(result$tables)) lapply(seq_along(result$tables), function(k) div(class = "report-table-block",
         h3(class = "secondary-table-title", paste0("ตารางที่ ", k, " ", result$tables[[k]]$title)),
@@ -1326,6 +1606,16 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           plotOutput("penalty_stacked", width = paste0(round(penalty_size()$width * 96), "px"),
             height = paste0(round(penalty_stacked_height(length(result$products), length(result$attributes)) * 96), "px")))
       ),
+      if (identical(result$method, "correlation") && isTRUE(result$corr_plots)) div(
+        class = "descriptive-plot penalty-plot",
+        div(class = "penalty-plot-head", h3("แผนภาพเมทริกซ์สหสัมพันธ์ (Correlation matrix plot)"),
+          downloadButton("correlation_plot_png", "บันทึกภาพ PNG", class = "btn-quiet")),
+        plotOutput("correlation_plot",
+          width = paste0(min(760, max(440, length(utils::head(result$corr_variables, CORR_MAX_PLOT_VARS)) * 135)), "px"),
+          height = paste0(min(760, max(440, length(utils::head(result$corr_variables, CORR_MAX_PLOT_VARS)) * 135)), "px")),
+        if (length(result$corr_variables) > CORR_MAX_PLOT_VARS)
+          p(class = "diagnostic-line", paste("แสดงแผนภาพ", CORR_MAX_PLOT_VARS, "ตัวแปรแรกจากทั้งหมด", length(result$corr_variables)))
+      ),
       if ("histogram" %in% result$visualizations) div(
         class = "descriptive-plot",
         h3("ฮิสโตแกรม"),
@@ -1337,6 +1627,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         plotOutput("descriptive_boxplot", height = boxplot_height)
       )
     )
+    tagList(feed_ui, active_card)
   })
 
   output$preview_empty <- renderUI({
@@ -1374,7 +1665,10 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized())
     # This also resends availability after reconnecting the workspace.
     input$workspace_ready
-    session$sendCustomMessage("workspace-availability", list(data = !is.null(current_file()), method = nzchar(selected_method()), result = !is.null(analysis_result())))
+    session$sendCustomMessage("workspace-availability", list(
+      data = !is.null(current_file()),
+      method = nzchar(selected_method()),
+      result = !is.null(analysis_result()) || length(report_feed()) > 0L))
   })
   output$r_content <- renderUI({
     req(authorized())
@@ -1440,6 +1734,52 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(result, "boxplot" %in% result$visualizations)
     plot_descriptive_boxplot(result$plot_series)
   }, res = 110)
+
+  output$correlation_plot <- renderPlot({
+    req(authorized())
+    result <- analysis_result()
+    req(result, identical(result$method, "correlation"), isTRUE(result$corr_plots))
+    plot_correlation_matrix(result)
+  }, res = 110)
+
+  output$correlation_plot_png <- downloadHandler(
+    filename = function() paste0("WijaiKrub-correlation-matrix-", Sys.Date(), ".png"),
+    content = function(file) {
+      req(authorized())
+      result <- analysis_result()
+      req(result, identical(result$method, "correlation"), isTRUE(result$corr_plots))
+      penalty_png(file, 7, 7, function() plot_correlation_matrix(result), res = 200)
+    }
+  )
+
+  output$standalone_plot <- renderPlot({
+    req(authorized())
+    result <- analysis_result()
+    req(result, isTRUE(result$is_standalone_plot), !is.null(result$gg_plot))
+    print(result$gg_plot)
+  }, res = 110)
+
+  output$standalone_plot_png <- downloadHandler(
+    filename = function() paste0("WijaiKrub-", analysis_result()$method %||% "plot", "-", Sys.Date(), ".png"),
+    content = function(file) {
+      req(authorized())
+      result <- analysis_result()
+      req(result, isTRUE(result$is_standalone_plot), !is.null(result$gg_plot))
+      sz <- result$plot_size %||% list(width = 7, height = 5, dpi = 300)
+      write_gg_png(result$gg_plot, file, width = sz$width, height = sz$height, dpi = sz$dpi)
+    }
+  )
+
+  output$standalone_plot_pdf <- downloadHandler(
+    filename = function() paste0("WijaiKrub-", analysis_result()$method %||% "plot", "-", Sys.Date(), ".pdf"),
+    content = function(file) {
+      req(authorized())
+      result <- analysis_result()
+      req(result, isTRUE(result$is_standalone_plot), !is.null(result$gg_plot))
+      sz <- result$plot_size %||% list(width = 7, height = 5)
+      write_gg_pdf(result$gg_plot, file, width = sz$width, height = sz$height)
+    }
+  )
 
   penalty_size <- reactive(penalty_plot_size(input$penalty_plot_width, input$penalty_plot_height, input$penalty_plot_dpi))
   # Penalty plots: a fixed pool of outputs, one per product, shown only when the result has them.
@@ -1523,10 +1863,14 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     filename = function() paste0("WijaiKrub-report-", Sys.Date(), ".docx"),
     content = function(file) {
       req(authorized())
-      result <- analysis_result()
-      req(result)
-      if (identical(result$method, "penalty")) result$plot_size <- penalty_size()
-      write_docx_report(result, result$caption %||% "", file)
+      feed_results <- lapply(report_feed(), function(item) item$result)
+      cur <- analysis_result()
+      if (!is.null(cur)) {
+        if (identical(cur$method, "penalty")) cur$plot_size <- penalty_size()
+        feed_results[[length(feed_results) + 1L]] <- cur
+      }
+      req(length(feed_results) > 0L)
+      write_docx_feed(feed_results, file)
     }
   )
   output$download_data <- downloadHandler(
