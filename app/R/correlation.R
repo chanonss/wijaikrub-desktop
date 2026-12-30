@@ -1,4 +1,4 @@
-# Correlation Matrix engine (modeled on jamovi jmv::corrMatrix) using base R stats::cor.test().
+# Correlation Matrix engine using base R stats::cor.test().
 # Zero external CRAN dependencies.
 
 CORR_MAX_PLOT_VARS <- 10L
@@ -118,7 +118,7 @@ correlation_analysis <- function(data, variables,
     }
   }
 
-  # Define sub-rows per variable (exact jamovi ordering)
+  # Define sub-rows per variable (same order as the jamovi table)
   subrows <- list()
   if ("pearson" %in% methods) {
     subrows[[length(subrows) + 1L]] <- list(key = "pearson_r", label = "Pearson's r")

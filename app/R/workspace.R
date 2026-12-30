@@ -46,13 +46,37 @@ menu_top <- function(id, label, glyph, ...) {
       span(class = "menu-glyph", `aria-hidden` = "true", ui_icon(glyph)), span(label)),
     div(class = "menu-panel", role = "menu", `aria-labelledby` = paste0("menu-", id, "-trigger"), hidden = NA, ...))
 }
+# Numbers line up on the right so rows can be compared; wording stays on the left.
+# A column counts as numeric when every filled cell is a number, "mean ± S.D.",
+# a p-value such as "< 0.001*", a pair of degrees of freedom "4, 235", or a letter grouping (a, ab). The first column names the rows.
+REPORT_NUMBER_PATTERN <- paste0(
+  "^(?:[<>\u2264\u2265]?\\s*[-+\u2212]?[0-9][0-9.,]*\\s*%?(?:,\\s[0-9]+)?",
+  "(?:\\s*\u00b1\\s*[0-9][0-9.,]*)?(?:\\s*\\([0-9][0-9.,]*%?\\))?",
+  "\\s*(?:ns|\u207f\u02e2|[a-h\u1d43\u1d47\u1d9c\u1d48\u1d49\u1da0\u1d4d\u02b0]{1,8})?\\s*[*]*|[a-h]{1,8})$")
+report_numeric_columns <- function(data) {
+  vapply(seq_along(data), function(index) {
+    if (index == 1L) return(FALSE)
+    if (identical(names(data)[index], "กลุ่ม")) return(TRUE)  # letter groups beyond "h" too
+    values <- trimws(as.character(data[[index]]))
+    values <- values[!is.na(values) & nzchar(values)]
+    # A dash marks a cell that has no number (the diagonal of a matrix), not wording.
+    dash <- values %in% c("-", "\u2013", "\u2014")
+    length(values) > 0L && all(dash | grepl(REPORT_NUMBER_PATTERN, values, perl = TRUE))
+  }, logical(1))
+}
+report_column_defs <- function(data) {
+  numeric <- report_numeric_columns(data)
+  Filter(function(def) length(def$targets) > 0L, list(
+    list(className = "dt-right", targets = as.list(which(numeric) - 1L)),
+    list(className = "dt-left", targets = as.list(which(!numeric) - 1L))))
+}
 # A plain HTML table (no sorting needed) for reports made of several small tables.
 report_html_table <- function(data) {
-  numeric_like <- function(x) grepl("^[<>]?\\s*[-+0-9.,]+[*]?$", x)
-  header <- tags$tr(lapply(names(data), function(name) tags$th(name)))
-  rows <- lapply(seq_len(nrow(data)), function(i) tags$tr(lapply(names(data), function(name) {
-    value <- as.character(data[[name]][i])
-    tags$td(class = if (numeric_like(value)) "num", value)
+  numeric <- report_numeric_columns(data)
+  cell_class <- function(index) if (numeric[index]) "num"
+  header <- tags$tr(lapply(seq_along(data), function(index) tags$th(class = cell_class(index), names(data)[index])))
+  rows <- lapply(seq_len(nrow(data)), function(i) tags$tr(lapply(seq_along(data), function(index) {
+    tags$td(class = cell_class(index), as.character(data[[index]][i]))
   })))
   div(class = "report-html-wrap", tags$table(class = "report-html-table", tags$thead(header), tags$tbody(rows)))
 }
@@ -178,9 +202,22 @@ workspace_ui <- function() {
         capsule_group_menu("anova", "ANOVA", "chart-tree", "krub-hue-purple",
           drop_method("anova", "One-way ANOVA", "m-anova", "krub-hue-purple"),
           drop_method("rcbd", "RCBD ANOVA", "m-rcbd", "krub-hue-purple"),
-          drop_method("twoway", "Two-way (Factorial)", "m-twoway", "krub-hue-purple")),
-        capsule_group_menu("corr", "สหสัมพันธ์", "m-correlation", "krub-hue-rose",
-          drop_method("correlation", "Correlation Matrix", "m-correlation", "krub-hue-rose")),
+          drop_method("twoway", "Two-way (Factorial)", "m-twoway", "krub-hue-purple"),
+          drop_method("factorial", "Factorial ANOVA (หลายปัจจัย)", "m-factorial", "krub-hue-purple")),
+        capsule_group_menu("nonparametric", "นอนพาราเมตริก", "m-frequency", "krub-hue-blue",
+          drop_method("mann_whitney", "Mann-Whitney U · 2 กลุ่มอิสระ", "m-independent", "krub-hue-blue"),
+          drop_method("wilcoxon", "Wilcoxon signed-rank · วัดซ้ำ 2 ครั้ง", "m-paired", "krub-hue-blue"),
+          drop_method("kruskal", "Kruskal-Wallis · 3 กลุ่มขึ้นไป", "m-anova", "krub-hue-blue"),
+          drop_method("friedman", "Friedman · วัดซ้ำ 3 ครั้งขึ้นไป", "m-rcbd", "krub-hue-blue")),
+        capsule_group_menu("crosstab", "ไคสแควร์", "grid", "krub-hue-green",
+          drop_method("crosstab", "ตารางไขว้และไคสแควร์ (Crosstabs, χ², Fisher's exact)", "grid", "krub-hue-green")),
+        capsule_group_menu("corr", "สหสัมพันธ์และถดถอย", "m-correlation", "krub-hue-rose",
+          drop_method("correlation", "Correlation Matrix", "m-correlation", "krub-hue-rose"),
+          drop_method("regression", "Linear Regression (ถดถอยเชิงเส้น)", "m-plot-scatter", "krub-hue-rose")),
+        capsule_group_menu("scale", "ความเชื่อมั่น", "m-reliability", "krub-hue-gold",
+          drop_method("reliability", "Reliability (Cronbach's α)", "m-reliability", "krub-hue-gold")),
+        capsule_group_menu("components", "องค์ประกอบ", "m-pca", "krub-hue-green",
+          drop_method("pca", "Principal Component Analysis (PCA)", "m-pca", "krub-hue-green")),
         capsule_group_menu("sensory", "วิเคราะห์ทางประสาทสัมผัส", "layers", "krub-hue-orange",
           drop_method("penalty", "Penalty analysis (JAR)", "m-penalty", "krub-hue-orange"))),
 
@@ -363,9 +400,35 @@ alternative_control <- function() {
   radioButtons("alternative", "สมมติฐานทางเลือก",
     c("สองทาง (≠)" = "two.sided", "มากกว่า (>)" = "greater", "น้อยกว่า (<)" = "less"))
 }
+option_box <- function(title, ...) tags$details(class = "krub-opt-box", tags$summary(title), div(class = "krub-opt-body", ...))
+option_group <- function(title, ...) div(class = "krub-subgroup krub-circle-group", div(class = "krub-subgroup-title", title), ...)
+cohens_d_control <- function() option_box("ขนาดอิทธิพล (Effect size)",
+  div(class = "krub-circle-group",
+    checkboxInput("es_d", "Cohen's d", FALSE),
+    conditionalPanel(condition = "input.es_d", div(class = "krub-sub-opts-nested",
+      checkboxInput("es_d_label", "แสดงความหมาย (เล็ก / ปานกลาง / ใหญ่)", TRUE)))))
+nonparametric_control <- function(effect, posthoc_id = NULL, choices = NULL) tagList(
+  if (!is.null(posthoc_id)) option_box("การเปรียบเทียบรายคู่ (Post Hoc)",
+    div(class = "krub-subgrid",
+      div(class = "krub-subgroup", div(class = "krub-subgroup-title", "วิธีเปรียบเทียบ"),
+        radioButtons(posthoc_id, NULL, stats::setNames(names(choices), choices), selected = "none")),
+      div(class = "krub-subgroup", div(class = "krub-subgroup-title", "รูปแบบตารางผลลัพธ์"),
+        conditionalPanel(condition = sprintf("input.%s && input.%s !== 'none'", posthoc_id, posthoc_id),
+          div(class = "krub-circle-group",
+            checkboxInput("np_pairs", "ตารางเปรียบเทียบรายคู่", TRUE),
+            checkboxInput("np_letters", "ตารางกลุ่มอักษร (a, b, c)", FALSE))),
+        conditionalPanel(condition = sprintf("!input.%s || input.%s === 'none'", posthoc_id, posthoc_id),
+          p(class = "file-hint", style = "margin:2px 0 0;", "เลือกวิธีเปรียบเทียบทางซ้ายเพื่อเปิดตารางผลลัพธ์"))))),
+  option_box("สถิติที่แสดง (Statistics)",
+    div(class = "krub-subgrid",
+      option_group("สรุปแต่ละกลุ่ม",
+        checkboxInput("np_median", "มัธยฐานและ IQR", TRUE),
+        checkboxInput("np_mean_rank", "อันดับเฉลี่ย (Mean rank)", TRUE)),
+      option_group("ขนาดอิทธิพล", checkboxInput("np_effect", effect, TRUE)))),
+  option_box("แผนภาพ (Plot)", div(class = "krub-circle-group", checkboxInput("np_boxplot", "แผนภาพกล่อง", FALSE))))
 posthoc_control <- function() {
   tagList(
-    tags$details(class = "krub-opt-box", open = NA,
+    tags$details(class = "krub-opt-box",
       tags$summary("การเปรียบเทียบค่าเฉลี่ยรายคู่ (Post Hoc)"),
       div(class = "krub-opt-body",
         div(class = "krub-subgrid",
@@ -386,6 +449,11 @@ posthoc_control <- function() {
                 checkboxInput("anova_posthoc_matrix", "ตารางเมทริกซ์เปรียบเทียบรายคู่", FALSE))),
             conditionalPanel(condition = "!input.posthoc || input.posthoc === 'none'",
               p(class = "file-hint", style = "margin:2px 0 0;", "เลือกวิธีเปรียบเทียบทางซ้ายเพื่อเปิดตารางผลลัพธ์")))))),
+    option_box("ขนาดอิทธิพล (Effect size)",
+      div(class = "krub-circle-group",
+        checkboxInput("es_eta", "Eta squared (η²)", FALSE),
+        checkboxInput("es_partial_eta", "Partial eta squared (η²p) · สำหรับหลายปัจจัย", FALSE),
+        checkboxInput("es_omega", "Omega squared (ω²)", FALSE))),
     tags$details(class = "krub-opt-box",
       tags$summary("ตารางเพิ่มเติมและรายงาน (ไม่บังคับ)"),
       div(class = "krub-opt-body krub-circle-group",

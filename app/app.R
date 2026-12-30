@@ -1,17 +1,27 @@
 library(shiny)
 
-source(file.path("R", "analysis.R"), local = TRUE)
-source(file.path("R", "penalty.R"), local = TRUE)
-source(file.path("R", "twoway.R"), local = TRUE)
-source(file.path("R", "correlation.R"), local = TRUE)
-source(file.path("R", "plots.R"), local = TRUE)
-source(file.path("R", "feed.R"), local = TRUE)
-source(file.path("R", "project.R"), local = TRUE)
-source(file.path("R", "report_pdf.R"), local = TRUE)
-source(file.path("R", "about.R"), local = TRUE)
-source(file.path("R", "workspace.R"), local = TRUE)
-source(file.path("R", "reproducibility.R"), local = TRUE)
-source(file.path("R", "variables.R"), local = TRUE)
+# Our files are always UTF-8, whatever encoding this computer uses (see R/encoding.R).
+source(file.path("R", "encoding.R"), local = TRUE)
+source_utf8(file.path("R", "analysis.R"))
+source_utf8(file.path("R", "effect_size.R"))
+source_utf8(file.path("R", "penalty.R"))
+source_utf8(file.path("R", "twoway.R"))
+source_utf8(file.path("R", "factorial.R"))
+source_utf8(file.path("R", "correlation.R"))
+source_utf8(file.path("R", "reliability.R"))
+source_utf8(file.path("R", "pca.R"))
+source_utf8(file.path("R", "crosstab.R"))
+source_utf8(file.path("R", "nonparametric.R"))
+source_utf8(file.path("R", "regression.R"))
+source_utf8(file.path("R", "plots.R"))
+source_utf8(file.path("R", "feed.R"))
+source_utf8(file.path("R", "project.R"))
+source_utf8(file.path("R", "report_pdf.R"))
+source_utf8(file.path("R", "dependencies.R"))
+source_utf8(file.path("R", "about.R"))
+source_utf8(file.path("R", "workspace.R"))
+source_utf8(file.path("R", "reproducibility.R"))
+source_utf8(file.path("R", "variables.R"))
 
 runtime_packages <- c("DT", "readxl", "readODS", "epiDisplay", "agricolae", "officer", "flextable")
 missing_runtime_packages <- runtime_packages[
@@ -152,11 +162,11 @@ read_uploaded_data <- function(file_info) {
   data <- tryCatch(
     switch(
       extension,
-      csv = utils::read.csv(
+      csv = read_csv_utf8(
         file_info$datapath,
         check.names = FALSE,
         stringsAsFactors = FALSE,
-        fileEncoding = detect_csv_encoding(file_info$datapath),
+        encoding = detect_csv_encoding(file_info$datapath),
         na.strings = READ_NA_STRINGS
       ),
       xls = readxl::read_excel(file_info$datapath, na = READ_NA_STRINGS),
@@ -319,6 +329,7 @@ ui <- fluidPage(
     tags$script(src = asset_url("connection.js"), defer = NA),
     tags$link(rel = "stylesheet", type = "text/css", href = asset_url("workspace.css")),
     tags$link(rel = "stylesheet", type = "text/css", href = asset_url("krub-glass.css")),
+    tags$link(rel = "stylesheet", type = "text/css", href = asset_url("krub-solid.css")),
     tags$script(src = asset_url("workspace.js"), defer = NA),
     tags$script(src = asset_url("variable-picker.js"), defer = NA)
   ),
@@ -414,8 +425,26 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized()); choose_method("penalty") })
   observeEvent(input$choose_twoway, {
     req(authorized()); choose_method("twoway") })
+  observeEvent(input$choose_factorial, {
+    req(authorized()); choose_method("factorial") })
   observeEvent(input$choose_correlation, {
     req(authorized()); choose_method("correlation") })
+  observeEvent(input$choose_reliability, {
+    req(authorized()); choose_method("reliability") })
+  observeEvent(input$choose_pca, {
+    req(authorized()); choose_method("pca") })
+  observeEvent(input$choose_crosstab, {
+    req(authorized()); choose_method("crosstab") })
+  observeEvent(input$choose_mann_whitney, {
+    req(authorized()); choose_method("mann_whitney") })
+  observeEvent(input$choose_wilcoxon, {
+    req(authorized()); choose_method("wilcoxon") })
+  observeEvent(input$choose_kruskal, {
+    req(authorized()); choose_method("kruskal") })
+  observeEvent(input$choose_friedman, {
+    req(authorized()); choose_method("friedman") })
+  observeEvent(input$choose_regression, {
+    req(authorized()); choose_method("regression") })
   observeEvent(input$choose_plot_bar, {
     req(authorized()); choose_method("plot_bar") })
   observeEvent(input$choose_plot_box, {
@@ -791,7 +820,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     if (!nzchar(expr_txt)) { showNotification("กรุณากรอกเงื่อนไขกรอง", type = "error"); return() }
     df <- prepared_bundle()$full_data
     ok <- tryCatch({
-      res <- eval(parse(text = expr_txt)[[1]], envir = compute_eval_env(df))
+      res <- eval(parse_formula_text(expr_txt)[[1]], envir = compute_eval_env(df))
       if (!is.logical(res) || length(res) != nrow(df)) stop("เงื่อนไขต้องให้ผลลัพธ์เป็น TRUE/FALSE")
       TRUE
     }, error = function(e) { showNotification(paste0("เงื่อนไขไม่ถูกต้อง: ", conditionMessage(e)), type = "error", duration = 6); FALSE })
@@ -887,7 +916,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         uiOutput("frequency_numeric_controls")),
       one_sample = tagList(numeric_hint,
         variable_picker(data, variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("การทดสอบและสมมติฐาน (Tests & Hypothesis)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -897,12 +926,13 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
               div(class = "krub-subgroup",
                 div(class = "krub-subgroup-title", "สมมติฐานทางเลือก"),
                 radioButtons("alternative", NULL,
-                  c("สองทาง (≠)" = "two.sided", "มากกว่า (>)" = "greater", "น้อยกว่า (<)" = "less"))))))),
+                  c("สองทาง (≠)" = "two.sided", "มากกว่า (>)" = "greater", "น้อยกว่า (<)" = "less")))))),
+        cohens_d_control()),
       independent = tagList(numeric_hint,
         variable_picker(data,
           variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
           variable_target("group", "ตัวแปรกลุ่ม (2 กลุ่ม)", columns)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("การทดสอบและสมมติฐาน (Tests & Hypothesis)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -912,16 +942,18 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
               div(class = "krub-subgroup",
                 div(class = "krub-subgroup-title", "สมมติฐานทางเลือก"),
                 radioButtons("alternative", NULL,
-                  c("กลุ่ม 1 ≠ กลุ่ม 2" = "two.sided", "กลุ่ม 1 > กลุ่ม 2" = "greater", "กลุ่ม 1 < กลุ่ม 2" = "less"))))))),
+                  c("กลุ่ม 1 ≠ กลุ่ม 2" = "two.sided", "กลุ่ม 1 > กลุ่ม 2" = "greater", "กลุ่ม 1 < กลุ่ม 2" = "less")))))),
+        cohens_d_control()),
       paired = tagList(numeric_hint,
         variable_picker(data,
           variable_target("paired_first", "ตัวแปรครั้งที่ 1", numeric_columns),
           variable_target("paired_second", "ตัวแปรครั้งที่ 2", numeric_columns)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("สมมติฐานทางเลือก (Hypothesis)"),
           div(class = "krub-opt-body",
             radioButtons("alternative", NULL,
-              c("ครั้งที่ 1 ≠ ครั้งที่ 2" = "two.sided", "ครั้งที่ 1 > ครั้งที่ 2" = "greater", "ครั้งที่ 1 < ครั้งที่ 2" = "less"))))),
+              c("ครั้งที่ 1 ≠ ครั้งที่ 2" = "two.sided", "ครั้งที่ 1 > ครั้งที่ 2" = "greater", "ครั้งที่ 1 < ครั้งที่ 2" = "less")))),
+        cohens_d_control()),
       anova = tagList(numeric_hint,
         variable_picker(data,
           variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
@@ -940,6 +972,23 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           variable_target("twoway_b", "ปัจจัย B", columns),
           variable_target("twoway_block", "บล็อก (ไม่บังคับ)", columns)),
         posthoc_control()),
+      factorial = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
+          variable_target("factorial_factors", paste0("ปัจจัย (2–", FACTORIAL_MAX_FACTORS, " ปัจจัย)"), columns, multiple = TRUE),
+          variable_target("factorial_block", "บล็อก (ไม่บังคับ)", columns)),
+        tags$details(class = "krub-opt-box",
+          tags$summary("ปฏิสัมพันธ์ในแบบจำลอง (Interactions)"),
+          div(class = "krub-opt-body", uiOutput("factorial_interaction_controls"))),
+        tags$details(class = "krub-opt-box",
+          tags$summary("ผลของปัจจัยแยกตามระดับ (Simple effects)"),
+          div(class = "krub-opt-body krub-circle-group",
+            checkboxInput("factorial_simple", "ทดสอบ simple effect", FALSE),
+            conditionalPanel(condition = "input.factorial_simple",
+              div(class = "krub-sub-opts-nested",
+                checkboxInput("factorial_simple_sig", "เฉพาะปฏิสัมพันธ์ที่มีนัยสำคัญ (p ≤ 0.05)", TRUE))),
+            p(class = "file-hint", "ทดสอบผลของปัจจัยหนึ่ง ทีละระดับของปัจจัยอื่นที่มีปฏิสัมพันธ์กัน · ถ้าต้องการตัวอักษร a, b, c ในแต่ละระดับ ให้เลือกวิธีเปรียบเทียบด้านล่างด้วย"))),
+        posthoc_control()),
       penalty = tagList(
         p(class = "file-hint", "ระบุคอลัมน์ให้ครบ: ความชอบโดยรวม (ตัวเลข) และคอลัมน์ JAR (1 = น้อยไป, 2 = JAR, 3 = มากไป)"),
         variable_picker(data,
@@ -947,7 +996,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           variable_target("penalty_product", "คอลัมน์ผลิตภัณฑ์", columns),
           variable_target("penalty_overall", "คอลัมน์ความชอบโดยรวม (ตัวเลข)", numeric_columns),
           variable_target("penalty_jar", "คอลัมน์ JAR · หลายตัวได้", numeric_columns, multiple = TRUE)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("เกณฑ์และแบบจำลอง (Thresholds & Model)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -975,7 +1024,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           conditionalPanel(condition = "input.descriptive_layout === 'long'",
             variable_target("descriptive_category", "ตัวแปรหมวดหมู่", columns),
             variable_target("descriptive_value", "คอลัมน์ค่าสังเกต", numeric_columns))),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary(
             span("สถิติที่ต้องการ (Statistics)"),
             actionButton("descriptive_clear_all", "ล้างทั้งหมด", class = "btn-quiet krub-mini-btn",
@@ -1003,7 +1052,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
                 checkboxGroupInput("desc_stat_dist", NULL,
                   choices = c("ความเบ้ (Skewness)" = "skewness", "ความโด่งส่วนเกิน (Kurtosis)" = "kurtosis"),
                   selected = character()))))),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("แผนภาพ (Plots)"),
           div(class = "krub-opt-body krub-circle-group",
             checkboxGroupInput("descriptive_visualizations", NULL,
@@ -1012,7 +1061,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       correlation = tagList(numeric_hint,
         variable_picker(data,
           variable_target("corr_variables", "ตัวแปรที่ต้องการวิเคราะห์ (อย่างน้อย 2 ตัวแปร)", numeric_columns, multiple = TRUE)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("สัมประสิทธิ์และตัวเลือกเพิ่มเติม (Coefficients & Options)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1030,7 +1079,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
                 conditionalPanel(condition = "input.corr_ci",
                   div(style = "padding-left: 20px; max-width: 160px;",
                     numericInput("corr_ci_width", "ระดับความเชื่อมั่น (%)", value = 95, min = 50, max = 99.9, step = 1))))))),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("สมมติฐานและแผนภาพ (Hypothesis & Plot)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1048,6 +1097,155 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
                   div(style = "padding-left: 20px;",
                     checkboxInput("corr_plot_dens", "เส้นความหนาแน่นแนวทแยง", FALSE),
                     checkboxInput("corr_plot_stats", "แสดงค่าสถิติบนแผนภาพ", FALSE)))))))),
+      reliability = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("rel_items", "ข้อคำถามในแบบวัดเดียวกัน (อย่างน้อย 2 ข้อ)", numeric_columns, multiple = TRUE)),
+        tags$details(class = "krub-opt-box",
+          tags$summary("สถิติที่ต้องการ (Statistics)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "ทั้งฉบับ (Scale)"),
+                checkboxInput("rel_alpha", "Cronbach's α", TRUE),
+                checkboxInput("rel_omega", "McDonald's ω", FALSE),
+                checkboxInput("rel_mean", "ค่าเฉลี่ย (Mean)", FALSE),
+                checkboxInput("rel_sd", "ส่วนเบี่ยงเบนมาตรฐาน (S.D.)", FALSE)),
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "รายข้อ (Item)"),
+                checkboxInput("rel_item_alpha", "Cronbach's α เมื่อตัดข้อนี้", FALSE),
+                checkboxInput("rel_item_omega", "McDonald's ω เมื่อตัดข้อนี้", FALSE),
+                checkboxInput("rel_item_mean", "ค่าเฉลี่ย (Mean)", FALSE),
+                checkboxInput("rel_item_sd", "ส่วนเบี่ยงเบนมาตรฐาน (S.D.)", FALSE),
+                checkboxInput("rel_item_rest", "สหสัมพันธ์กับข้ออื่นรวม (Item-rest)", FALSE))),
+            div(class = "krub-subgroup krub-circle-group",
+              div(class = "krub-subgroup-title", "แผนภาพ (Plot)"),
+              checkboxInput("rel_heatmap", "แผนภาพสหสัมพันธ์ระหว่างข้อ (Correlation heatmap)", FALSE)))),
+        tags$details(class = "krub-opt-box",
+          tags$summary("ข้อที่ต้องกลับคะแนน (Reverse Scaled Items)"),
+          div(class = "krub-opt-body",
+            uiOutput("rel_reverse_controls"),
+            div(class = "krub-subgrid",
+              numericInput("rel_min", "คะแนนต่ำสุดของแบบวัด", value = NA, step = 1),
+              numericInput("rel_max", "คะแนนสูงสุดของแบบวัด", value = NA, step = 1)),
+            p(class = "file-hint", "เช่น แบบวัด 5 ระดับ ให้ใส่ 1 และ 5 · เว้นว่างเพื่อใช้ค่าต่ำสุดและสูงสุดที่พบในคำตอบ"))),
+        tags$details(class = "krub-opt-box",
+          tags$summary("บันทึกคะแนน (Save)"),
+          div(class = "krub-opt-body",
+            div(style = "display:flex; gap:8px; flex-wrap:wrap;",
+              actionButton("rel_save_mean", "+ คะแนนเฉลี่ย (Mean score)", class = "btn-quiet krub-mini-btn"),
+              actionButton("rel_save_sum", "+ คะแนนรวม (Sum score)", class = "btn-quiet krub-mini-btn")),
+            p(class = "file-hint", "เพิ่มคะแนนของผู้ตอบแต่ละคนเป็นตัวแปรใหม่ในชุดข้อมูล (กลับคะแนนให้แล้ว) ผู้ที่ตอบไม่ครบทุกข้อจะเป็นค่าว่าง")))),
+      pca = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("pca_variables", "ตัวแปรที่ต้องการรวมเป็นองค์ประกอบ (อย่างน้อย 3 ตัว)", numeric_columns, multiple = TRUE)),
+        tags$details(class = "krub-opt-box",
+          tags$summary("การหมุนแกนและจำนวนองค์ประกอบ (Rotation & Components)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup",
+                div(class = "krub-subgroup-title", "จำนวนองค์ประกอบ"),
+                radioButtons("pca_number", NULL,
+                  c("Parallel analysis (แนะนำ)" = "parallel", "Eigenvalue มากกว่าค่าที่กำหนด" = "eigen", "กำหนดจำนวนเอง" = "fixed"),
+                  selected = "parallel"),
+                conditionalPanel(condition = "input.pca_number === 'eigen'",
+                  numericInput("pca_min_eigen", "Eigenvalue มากกว่า", value = 1, min = 0, step = 0.1)),
+                conditionalPanel(condition = "input.pca_number === 'fixed'",
+                  numericInput("pca_components", "จำนวนองค์ประกอบ", value = 2, min = 1, step = 1))),
+              div(class = "krub-subgroup",
+                div(class = "krub-subgroup-title", "การหมุนแกน"),
+                selectInput("pca_rotation", NULL, stats::setNames(names(PCA_ROTATIONS), PCA_ROTATIONS), selected = "varimax", selectize = FALSE),
+                p(class = "file-hint", "Varimax และ Quartimax: องค์ประกอบไม่สัมพันธ์กัน · Promax และ Oblimin: สัมพันธ์กันได้"))))),
+        tags$details(class = "krub-opt-box",
+          tags$summary("ตรวจความเหมาะสมของข้อมูล (Assumption Checks)"),
+          div(class = "krub-opt-body krub-circle-group",
+            checkboxInput("pca_kmo", "ค่า KMO (ทั้งชุดและรายตัวแปร)", TRUE),
+            checkboxInput("pca_bartlett", "Bartlett's test of sphericity", TRUE))),
+        tags$details(class = "krub-opt-box",
+          tags$summary("ตารางและแผนภาพ (Output)"),
+          div(class = "krub-opt-body",
+            div(class = "krub-subgrid",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "น้ำหนักองค์ประกอบ (Loadings)"),
+                numericInput("pca_hide", "ซ่อนค่าที่ต่ำกว่า", value = 0.3, min = 0, max = 1, step = 0.05),
+                checkboxInput("pca_sort", "เรียงตามขนาด", FALSE)),
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "ผลเพิ่มเติม"),
+                checkboxInput("pca_summary", "สรุปองค์ประกอบ (% ความแปรปรวน)", TRUE),
+                checkboxInput("pca_correlations", "สหสัมพันธ์ระหว่างองค์ประกอบ", FALSE),
+                checkboxInput("pca_eigenvalues", "Eigenvalue เริ่มต้น", FALSE),
+                checkboxInput("pca_scree", "Scree plot", FALSE),
+                checkboxInput("pca_biplot", "Biplot", FALSE),
+                conditionalPanel(condition = "input.pca_biplot",
+                  selectInput("pca_biplot_label", "ป้ายชื่อใน biplot (ไม่บังคับ)", c("ไม่แสดง" = "", columns), selected = "", selectize = FALSE)))))),
+        tags$details(class = "krub-opt-box",
+          tags$summary("บันทึกคะแนน (Save)"),
+          div(class = "krub-opt-body",
+            div(style = "display:flex; gap:8px; flex-wrap:wrap;",
+              actionButton("pca_save_scores", "+ คะแนนองค์ประกอบ (Component scores)", class = "btn-quiet krub-mini-btn")),
+            p(class = "file-hint", "เพิ่มคะแนนของแต่ละองค์ประกอบเป็นตัวแปรใหม่ในชุดข้อมูล ใช้วิเคราะห์ต่อได้ เช่น ANOVA แถวที่ข้อมูลไม่ครบจะเป็นค่าว่าง")))),
+      crosstab = tagList(
+        variable_picker(data,
+          variable_target("crosstab_row", "ตัวแปรแถว", columns),
+          variable_target("crosstab_column", "ตัวแปรคอลัมน์", columns)),
+        option_box("การทดสอบ (Tests)",
+          div(class = "krub-subgrid",
+            option_group("วิธีทดสอบ",
+              checkboxInput("crosstab_chisq", "Pearson χ²", TRUE),
+              checkboxInput("crosstab_corrected", "χ² ปรับค่าความต่อเนื่อง (ตาราง 2×2)", FALSE),
+              checkboxInput("crosstab_fisher", "Fisher's exact test", TRUE)),
+            option_group("ขนาดความสัมพันธ์", checkboxInput("crosstab_association", "Phi และ Cramér's V", TRUE)))),
+        option_box("ค่าที่แสดงในตาราง (Cells)",
+          div(class = "krub-subgrid",
+            option_group("ความถี่",
+              checkboxInput("crosstab_observed", "จำนวนที่นับได้", TRUE),
+              checkboxInput("crosstab_expected", "จำนวนที่คาดหวัง (Expected)", FALSE)),
+            option_group("ร้อยละ",
+              checkboxInput("crosstab_percent_row", "ร้อยละตามแถว", TRUE),
+              checkboxInput("crosstab_percent_column", "ร้อยละตามคอลัมน์", FALSE),
+              checkboxInput("crosstab_percent_total", "ร้อยละของทั้งหมด", FALSE)))),
+        option_box("แผนภาพ (Plot)", div(class = "krub-circle-group", checkboxInput("crosstab_bar", "แผนภูมิแท่ง", FALSE)))),
+      mann_whitney = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
+          variable_target("group", "ตัวแปรกลุ่ม (2 กลุ่ม)", columns)),
+        nonparametric_control("Rank-biserial correlation (r)")),
+      wilcoxon = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("paired_first", "ตัวแปรครั้งที่ 1", numeric_columns),
+          variable_target("paired_second", "ตัวแปรครั้งที่ 2", numeric_columns)),
+        nonparametric_control("Rank-biserial correlation (r)")),
+      kruskal = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
+          variable_target("group", "ตัวแปรกลุ่ม (3 กลุ่มขึ้นไป)", columns)),
+        nonparametric_control("Epsilon squared (ε²)", "kruskal_posthoc", KRUSKAL_POSTHOC)),
+      friedman = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("friedman_variables", "ตัวแปรที่วัดซ้ำ (อย่างน้อย 3 ตัว)", numeric_columns, multiple = TRUE)),
+        nonparametric_control("Kendall's W", "friedman_posthoc", FRIEDMAN_POSTHOC)),
+      regression = tagList(numeric_hint,
+        variable_picker(data,
+          variable_target("regression_outcome", "ตัวแปรตาม (ตัวเลข)", numeric_columns),
+          variable_target("regression_covariates", "ตัวแปรต้นที่เป็นตัวเลข · 1 ตัวขึ้นไป", numeric_columns, multiple = TRUE),
+          variable_target("regression_factors", "ตัวแปรต้นที่เป็นกลุ่ม (ไม่บังคับ)", columns, multiple = TRUE)),
+        option_box("สถิติที่แสดง (Statistics)",
+          div(class = "krub-subgrid",
+            option_group("ความพอดีของแบบจำลอง",
+              checkboxInput("regression_fit", "R, R² และ R² ปรับแล้ว", TRUE),
+              checkboxInput("regression_f_test", "ผลทดสอบ F ของแบบจำลอง", TRUE)),
+            option_group("สัมประสิทธิ์",
+              checkboxInput("regression_beta", "สัมประสิทธิ์มาตรฐาน (β)", TRUE),
+              checkboxInput("regression_ci", "ช่วงความเชื่อมั่น 95%", FALSE),
+              checkboxInput("regression_equation", "สมการถดถอย", TRUE)))),
+        option_box("ตรวจข้อตกลงเบื้องต้น (Assumption Checks)",
+          div(class = "krub-subgrid",
+            option_group("ค่าสถิติ",
+              checkboxInput("regression_vif", "VIF (ตัวแปรต้นซ้ำซ้อนกัน)", TRUE),
+              checkboxInput("regression_shapiro", "Shapiro-Wilk ของค่าคลาดเคลื่อน", TRUE),
+              checkboxInput("regression_durbin", "Durbin-Watson", FALSE)),
+            option_group("แผนภาพ",
+              checkboxInput("regression_residual_plot", "Residual plot", TRUE),
+              checkboxInput("regression_qq_plot", "Q-Q plot", FALSE))))),
       plot_bar = tagList(
         radioButtons("plot_bar_mode", "รูปแบบข้อมูล (Variable type)",
           c("หมวดหมู่ (Categorical)" = "categorical", "ต่อเนื่อง (Continuous)" = "continuous", "ค่าที่สรุปแล้ว (Counts)" = "counts"),
@@ -1064,7 +1262,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
             variable_target("plot_bar_counts", "คอลัมน์ค่า (Counts · ตัวเลข)", numeric_columns),
             variable_target("plot_bar_counts_labels", "คอลัมน์ป้ายชื่อ (Labels)", columns),
             variable_target("plot_bar_counts_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns))),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("ตั้งค่าแผนภูมิแท่ง (Bar Options)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1092,7 +1290,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           variable_target("plot_box_var", "ตัวแปรต่อเนื่อง (ตัวเลข)", numeric_columns),
           variable_target("plot_box_group1", "ตัวแปรจัดกลุ่ม 1 (ไม่บังคับ)", columns),
           variable_target("plot_box_group2", "ตัวแปรจัดกลุ่ม 2 (ไม่บังคับ)", columns)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("ตั้งค่าแผนภาพกล่อง (Box Options)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1109,7 +1307,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         variable_picker(data,
           variable_target("plot_hist_var", "ตัวแปรต่อเนื่อง (ตัวเลข)", numeric_columns),
           variable_target("plot_hist_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("ตั้งค่าฮิสโตแกรม (Histogram Options)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1133,7 +1331,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           variable_target("plot_scat_x", "แกน X (ตัวเลข)", numeric_columns),
           variable_target("plot_scat_y", "แกน Y (ตัวเลข)", numeric_columns),
           variable_target("plot_scat_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("ตั้งค่าแผนภาพการกระจาย (Scatter Options)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1157,7 +1355,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           variable_target("plot_line_x", "แกน X", columns),
           variable_target("plot_line_y", "แกน Y (ตัวเลข)", numeric_columns),
           variable_target("plot_line_group", "ตัวแปรจัดกลุ่ม (ไม่บังคับ)", columns)),
-        tags$details(class = "krub-opt-box", open = NA,
+        tags$details(class = "krub-opt-box",
           tags$summary("ตั้งค่ากราฟเส้น (Line Options)"),
           div(class = "krub-opt-body",
             div(class = "krub-subgrid",
@@ -1208,6 +1406,117 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         textInput(penalty_input_id("high", column), NULL, placeholder = paste0(column, " (มากไป)"), width = "100%"))),
       p(class = "variable-help", "ช่องซ้าย = รหัส 1 (น้อยเกินไป) · ช่องขวา = รหัส 3 (มากเกินไป) ใช้เป็นป้ายในตารางและแผนภาพ"))
   })
+
+  # Keep the ticks while items are added or removed, but start clean when the list has been emptied.
+  rel_previous_items <- character()
+  output$rel_reverse_controls <- renderUI({
+    req(authorized())
+    items <- if (identical(selected_method(), "reliability")) input$rel_items
+    kept <- intersect(isolate(input$rel_reverse), rel_previous_items)
+    rel_previous_items <<- as.character(items)
+    if (!length(items)) return(p(class = "file-hint", "เลือกข้อคำถามก่อน แล้วทำเครื่องหมายข้อที่เป็นข้อความเชิงลบ"))
+    div(class = "krub-circle-group",
+      checkboxGroupInput("rel_reverse", NULL, choices = items, selected = intersect(kept, items)))
+  })
+  outputOptions(output, "rel_reverse_controls", suspendWhenHidden = FALSE)
+
+  save_reliability_score <- function(kind) {
+    result <- analysis_result()
+    if (is.null(result) || !identical(result$method, "reliability") || result_dirty()) {
+      showNotification("เลือกข้อคำถามให้ครบและรอผลวิเคราะห์ก่อน แล้วจึงบันทึกคะแนน", type = "warning", duration = 4)
+      return()
+    }
+    base <- if (identical(kind, "mean")) "คะแนนเฉลี่ย" else "คะแนนรวม"
+    taken <- names(prepared_bundle()$full_data)
+    name <- utils::tail(make.unique(c(taken, base), sep = "_"), 1L)
+    next_prep <- data_prep()
+    next_prep$computed[[length(next_prep$computed) + 1L]] <- list(name = name,
+      formula = reliability_score_formula(result, kind),
+      description = paste0(base, " ", length(result$rel_items), " ข้อ: ", paste(result$rel_labels, collapse = ", ")))
+    push_prep(next_prep)
+    # New data redraws the controls, so put the current choices back once they are on the page.
+    inputs <- project_inputs("reliability", result$parameters)
+    session$onFlushed(function() session$sendCustomMessage("project-restore", list(inputs = inputs)), once = TRUE)
+    showNotification(paste0("เพิ่มตัวแปร ", name, " แล้ว · ดูได้ที่แท็บ ‘ตัวแปรและข้อมูล’"), type = "message", duration = 5)
+  }
+  save_pca_scores <- function() {
+    result <- analysis_result()
+    if (is.null(result) || !identical(result$method, "pca") || result_dirty()) {
+      showNotification("เลือกตัวแปรให้ครบและรอผลวิเคราะห์ก่อน แล้วจึงบันทึกคะแนน", type = "warning", duration = 4)
+      return()
+    }
+    components <- seq_len(result$pca$components)
+    taken <- names(prepared_bundle()$full_data)
+    # One shared ending, so the scores of one run stay together: องค์ประกอบ_1, องค์ประกอบ_2 / องค์ประกอบ_1_ครั้งที่2, ...
+    run <- 1L
+    repeat {
+      names <- paste0("องค์ประกอบ_", components, if (run > 1L) paste0("_ครั้งที่", run))
+      if (!any(names %in% taken)) break
+      run <- run + 1L
+    }
+    next_prep <- data_prep()
+    for (j in components) next_prep$computed[[length(next_prep$computed) + 1L]] <- list(name = names[j],
+      formula = pca_score_formula(result, j),
+      description = paste0("คะแนนองค์ประกอบ ", j, " จาก PCA ", length(result$pca_variables), " ตัวแปร: ", paste(result$pca_variables, collapse = ", ")))
+    push_prep(next_prep)
+    inputs <- project_inputs("pca", result$parameters)
+    session$onFlushed(function() session$sendCustomMessage("project-restore", list(inputs = inputs)), once = TRUE)
+    showNotification(paste0("เพิ่มตัวแปร ", paste(names, collapse = ", "), " แล้ว · ดูได้ที่แท็บ ‘ตัวแปรและข้อมูล’"), type = "message", duration = 5)
+  }
+  observeEvent(input$pca_save_scores, { req(authorized()); save_pca_scores() }, ignoreInit = TRUE)
+  observeEvent(input$rel_save_mean, { req(authorized()); save_reliability_score("mean") }, ignoreInit = TRUE)
+  observeEvent(input$rel_save_sum, { req(authorized()); save_reliability_score("sum") }, ignoreInit = TRUE)
+
+  # Interactions of the chosen factors: new ones start ticked, earlier choices are kept.
+  factorial_shown <- character()
+  factorial_ticked <- character()
+  factorial_restore <- NULL
+  output$factorial_interaction_controls <- renderUI({
+    req(authorized())
+    factors <- if (identical(selected_method(), "factorial")) as.character(input$factorial_factors)
+    if (length(factors) < 2L || length(factors) > FACTORIAL_MAX_FACTORS) {
+      factorial_shown <<- factorial_ticked <<- character()
+      return(p(class = "file-hint", if (length(factors) < 2L) "เลือกปัจจัยอย่างน้อย 2 ปัจจัยก่อน" else
+        paste0("เลือกปัจจัยได้ไม่เกิน ", FACTORIAL_MAX_FACTORS, " ปัจจัย")))
+    }
+    terms <- factorial_terms(factors)
+    labels <- vapply(terms, factorial_label, "")
+    if (identical(factorial_restore$factors, factors)) {
+      ticked <- intersect(labels, factorial_restore$interactions)
+      factorial_restore <<- NULL
+    } else {
+      ticked <- factorial_consistent(factors, labels, setdiff(labels, setdiff(factorial_shown, factorial_ticked)))
+    }
+    factorial_shown <<- labels
+    factorial_ticked <<- ticked
+    tagList(
+      div(style = "display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;",
+        actionButton("factorial_all", "ทั้งหมด", class = "btn-quiet krub-mini-btn"),
+        if (length(factors) > 2L) actionButton("factorial_pairs_only", "เฉพาะ 2 ปัจจัย", class = "btn-quiet krub-mini-btn"),
+        actionButton("factorial_none", "ไม่มี", class = "btn-quiet krub-mini-btn")),
+      div(class = "krub-circle-group",
+        checkboxGroupInput("factorial_interactions", NULL, choices = labels, selected = ticked)),
+      p(class = "file-hint", "เอาเครื่องหมายออกเพื่อตัดปฏิสัมพันธ์ที่ไม่ต้องการ · ปฏิสัมพันธ์ที่ใหญ่กว่าซึ่งมีรายการนั้นอยู่จะถูกตัดออกด้วย"))
+  })
+  outputOptions(output, "factorial_interaction_controls", suspendWhenHidden = FALSE)
+  set_factorial_interactions <- function(labels) {
+    factorial_ticked <<- labels
+    updateCheckboxGroupInput(session, "factorial_interactions", selected = labels)
+  }
+  observeEvent(input$factorial_interactions, {
+    req(authorized(), length(factorial_shown) > 0L)
+    now <- intersect(factorial_shown, input$factorial_interactions)
+    fixed <- factorial_consistent(as.character(input$factorial_factors), factorial_ticked, now)
+    if (setequal(fixed, now)) factorial_ticked <<- now else set_factorial_interactions(fixed)
+  }, ignoreInit = TRUE, ignoreNULL = FALSE, priority = 120)
+  observeEvent(input$factorial_all, set_factorial_interactions(factorial_shown), ignoreInit = TRUE)
+  observeEvent(input$factorial_none, set_factorial_interactions(character()), ignoreInit = TRUE)
+  observeEvent(input$factorial_pairs_only, set_factorial_interactions(
+    vapply(utils::combn(as.character(input$factorial_factors), 2L, simplify = FALSE), factorial_label, "")), ignoreInit = TRUE)
+  remember_factorial_choice <- function(method, parameters) {
+    factorial_restore <<- if (identical(method, "factorial"))
+      list(factors = as.character(unlist(parameters$factors)), interactions = as.character(unlist(parameters$interactions)))
+  }
 
   output$frequency_numeric_controls <- renderUI({
     req(authorized())
@@ -1312,8 +1621,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     method <- selected_method()
     parameters <- analysis_parameters(method, input)
     require_analysis_variables(method, parameters)
-    if (method %in% c("anova", "rcbd", "twoway")) require_posthoc_selection(parameters$posthoc)
-    result <- do.call(analysis_function(method), c(list(data = data), parameters))
+    if (method %in% c("anova", "rcbd", "twoway", "factorial")) require_posthoc_selection(parameters$posthoc)
+    result <- restore_result(do.call(analysis_function(method), c(list(data = data), parameters)))
     result$parameters <- parameters
     result$method <- method
     result$caption <- input$caption %||% ""
@@ -1445,7 +1754,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     missing_choice <- tryCatch({
       parameters <- analysis_parameters(method, input)
       require_analysis_variables(method, parameters)
-      if (method %in% c("anova", "rcbd", "twoway")) require_posthoc_selection(parameters$posthoc)
+      if (method %in% c("anova", "rcbd", "twoway", "factorial")) require_posthoc_selection(parameters$posthoc)
       NULL
     }, error = function(error) conditionMessage(error))
     if (!is.null(missing_choice)) {
@@ -1455,7 +1764,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       return()
     }
     execute_analysis()
-  }, ignoreInit = TRUE, priority = 90)
+    # Not ignoreInit: a project opened right after starting the app has complete choices from the first event.
+  }, priority = 90)
 
   observeEvent(input$caption, {
     result <- analysis_result()
@@ -1515,6 +1825,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     remaining <- Filter(function(x) !identical(x$id, edit_id), isolate(report_feed()))
     report_feed(remaining)
     choose_method(item$method, pin_existing = FALSE)
+    remember_factorial_choice(item$method, item$parameters)
     updateTextInput(session, "caption", value = item$caption %||% "")
     session$sendCustomMessage("project-restore",
       list(inputs = project_inputs(item$method, item$parameters, item$result$plot_size)))
@@ -1591,6 +1902,15 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         if (length(result$outcomes) > TWOWAY_MAX_PLOTS)
           p(class = "diagnostic-line", paste("แสดงแผนภาพ", TWOWAY_MAX_PLOTS, "ตัวแปรแรกจากทั้งหมด", length(result$outcomes)))
       ),
+      if (length(result$factorial_plots)) tagList(
+        h3(class = "secondary-table-title", "แผนภาพปฏิสัมพันธ์ (Interaction plot)"),
+        lapply(seq_along(result$factorial_plots), function(k) { plot <- result$factorial_plots[[k]]
+          div(class = "descriptive-plot penalty-plot",
+            div(class = "penalty-plot-head", h3(plot$title),
+              downloadButton(paste0("factorial_plot_png_", k), "บันทึกภาพ PNG", class = "btn-quiet")),
+            plotOutput(paste0("factorial_plot_", k), width = paste0(round(plot$width * 96), "px"),
+              height = paste0(round(plot$height * 96), "px"))) })
+      ),
       if (identical(result$method, "penalty")) tagList(
         h3(class = "secondary-table-title", "แผนภาพ Mean drop แยกตามผลิตภัณฑ์"),
         lapply(seq_along(utils::head(result$products, PENALTY_MAX_PLOTS)), function(k) div(class = "descriptive-plot penalty-plot",
@@ -1615,6 +1935,24 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           height = paste0(min(760, max(440, length(utils::head(result$corr_variables, CORR_MAX_PLOT_VARS)) * 135)), "px")),
         if (length(result$corr_variables) > CORR_MAX_PLOT_VARS)
           p(class = "diagnostic-line", paste("แสดงแผนภาพ", CORR_MAX_PLOT_VARS, "ตัวแปรแรกจากทั้งหมด", length(result$corr_variables)))
+      ),
+      lapply(result$pca_plots, function(plot) div(class = "descriptive-plot penalty-plot",
+        div(class = "penalty-plot-head", h3(plot$title),
+          downloadButton(paste0("pca_png_", plot$kind), "บันทึกภาพ PNG", class = "btn-quiet")),
+        plotOutput(paste0("pca_plot_", plot$kind), width = paste0(round(plot$width * 96), "px"),
+          height = paste0(round(plot$height * 96), "px")))),
+      lapply(seq_along(result$report_plots), function(k) { plot <- result$report_plots[[k]]
+        div(class = "descriptive-plot penalty-plot",
+          div(class = "penalty-plot-head", h3(plot$title),
+            downloadButton(paste0("report_plot_png_", k), "บันทึกภาพ PNG", class = "btn-quiet")),
+          plotOutput(paste0("report_plot_", k), width = paste0(round(plot$width * 96), "px"),
+            height = paste0(round(plot$height * 96), "px"))) }),
+      if (has_reliability_heatmap(result)) div(
+        class = "descriptive-plot penalty-plot",
+        div(class = "penalty-plot-head", h3("แผนภาพสหสัมพันธ์ระหว่างข้อ (Correlation heatmap)"),
+          downloadButton("reliability_plot_png", "บันทึกภาพ PNG", class = "btn-quiet")),
+        plotOutput("reliability_plot", width = paste0(round(reliability_heatmap_size(result) * 96), "px"),
+          height = paste0(round(reliability_heatmap_size(result) * 96), "px"))
       ),
       if ("histogram" %in% result$visualizations) div(
         class = "descriptive-plot",
@@ -1703,7 +2041,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       result$table,
       rownames = FALSE,
       escape = TRUE,
-      options = list(dom = "t", paging = FALSE, ordering = FALSE, scrollX = TRUE),
+      options = list(dom = "t", paging = FALSE, ordering = FALSE, scrollX = TRUE,
+        columnDefs = report_column_defs(result$table)),
       class = if (identical(result$method, "penalty")) "cell-border compact nowrap" else "cell-border compact"
     )
   })
@@ -1716,7 +2055,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       result$frequency_table,
       rownames = FALSE,
       escape = TRUE,
-      options = list(dom = "t", paging = FALSE, ordering = FALSE, scrollX = TRUE),
+      options = list(dom = "t", paging = FALSE, ordering = FALSE, scrollX = TRUE,
+        columnDefs = report_column_defs(result$frequency_table)),
       class = "cell-border compact"
     )
   })
@@ -1749,6 +2089,48 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       result <- analysis_result()
       req(result, identical(result$method, "correlation"), isTRUE(result$corr_plots))
       penalty_png(file, 7, 7, function() plot_correlation_matrix(result), res = 200)
+    }
+  )
+
+  for (plot_kind in c("scree", "biplot")) local({
+    kind <- plot_kind
+    pca_plot <- function() {
+      result <- analysis_result()
+      found <- Filter(function(plot) identical(plot$kind, kind), result$pca_plots)
+      req(authorized(), length(found) == 1L)
+      found[[1L]]
+    }
+    output[[paste0("pca_plot_", kind)]] <- renderPlot(draw_pca_plot(pca_plot()), res = 96)
+    output[[paste0("pca_png_", kind)]] <- downloadHandler(
+      filename = function() paste0("WijaiKrub-pca-", kind, "-", Sys.Date(), ".png"),
+      content = function(file) pca_plot_png(pca_plot(), file))
+  })
+  for (index in seq_len(REPORT_MAX_PLOTS)) local({
+    k <- index
+    report_plot <- function() {
+      result <- analysis_result()
+      req(authorized(), result, k <= length(result$report_plots))
+      result$report_plots[[k]]
+    }
+    output[[paste0("report_plot_", k)]] <- renderPlot(draw_report_plot(report_plot()), res = 96)
+    output[[paste0("report_plot_png_", k)]] <- downloadHandler(
+      filename = function() paste0("WijaiKrub-", analysis_result()$method, "-", report_plot()$file, "-", Sys.Date(), ".png"),
+      content = function(file) report_plot_png(report_plot(), file))
+    outputOptions(output, paste0("report_plot_png_", k), suspendWhenHidden = FALSE)
+  })
+  output$reliability_plot <- renderPlot({
+    req(authorized())
+    result <- analysis_result()
+    req(result, has_reliability_heatmap(result))
+    draw_reliability_heatmap(result)
+  }, res = 96)
+  output$reliability_plot_png <- downloadHandler(
+    filename = function() paste0("WijaiKrub-reliability-heatmap-", Sys.Date(), ".png"),
+    content = function(file) {
+      req(authorized())
+      result <- analysis_result()
+      req(result, has_reliability_heatmap(result))
+      reliability_heatmap_png(result, file)
     }
   )
 
@@ -1827,6 +2209,19 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       })
     outputOptions(output, paste0("twoway_plot_png_", k), suspendWhenHidden = FALSE)
   })
+  factorial_plot <- function(k) {
+    result <- analysis_result()
+    req(authorized(), result, k <= length(result$factorial_plots))
+    result$factorial_plots[[k]]
+  }
+  for (index in seq_len(FACTORIAL_MAX_PLOTS)) local({
+    k <- index
+    output[[paste0("factorial_plot_", k)]] <- renderPlot(draw_factorial_plot(factorial_plot(k)), res = 96)
+    output[[paste0("factorial_plot_png_", k)]] <- downloadHandler(
+      filename = function() paste0("interaction-", gsub("[^A-Za-z0-9ก-๙_.-]+", "_", factorial_plot(k)$title), ".png"),
+      content = function(file) factorial_plot_png(factorial_plot(k), file))
+    outputOptions(output, paste0("factorial_plot_png_", k), suspendWhenHidden = FALSE)
+  })
   output$penalty_stacked <- renderPlot({
     result <- penalty_result()
     plot_penalty_stacked(result$frequency_numeric, result$products, result$attributes)
@@ -1844,7 +2239,9 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized())
     method <- selected_method()
     if (!nzchar(method)) return(NULL)
-    text <- METHODOLOGY[[method]]
+    # PCA describes the chosen rotation and number of components once there is a result.
+    result <- if (identical(method, "pca")) analysis_result()
+    text <- if (identical(result$method, "pca")) result$methodology else METHODOLOGY[[method]]
     div(class = "methodology-copy", p(text))
   })
 
@@ -1877,7 +2274,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     filename = function() "WijaiKrub-data.csv",
     content = function(file) {
       req(authorized(), current_file())
-      write.csv(uploaded_data(), file, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+      write_csv_utf8(uploaded_data(), file, row.names = FALSE, na = "")
     }
   )
   output$download_code <- downloadHandler(
@@ -1951,6 +2348,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       }
       if (length(meta$digits)) digit_settings(digits_from_text(meta$digits))
       choose_method(meta$method)
+      remember_factorial_choice(meta$method, meta$parameters)
       updateTextInput(session, "caption", value = meta$caption)
       session$sendCustomMessage("project-restore",
         list(inputs = project_inputs(meta$method, meta$parameters, if (length(meta$plot_size)) meta$plot_size)))
@@ -1986,4 +2384,5 @@ server <- function(input, output, session) {
   analysis_server(input, output, session, authorized = device_allowed)
 }
 
+restore_functions(environment())
 shinyApp(ui, server)

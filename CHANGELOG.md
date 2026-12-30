@@ -1,5 +1,47 @@
 # Changelog
 
+## Unreleased
+
+### Chi-square, nonparametric tests, linear regression and effect sizes
+- New **ไคสแควร์** menu: contingency tables with observed and expected counts and percentages, Pearson chi-square, continuity correction (2×2), Fisher's exact test, phi and Cramér's V, optional bar chart.
+- New **นอนพาราเมตริก** menu: Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis (pairwise comparison with Dunn-Bonferroni or DSCF) and Friedman (Durbin-Conover), with medians, IQR, mean ranks, effect sizes, letter groups and box plots.
+- New **Linear Regression**: numeric and categorical predictors entered together, R², F, standardised coefficients, confidence intervals, equation, VIF, Shapiro-Wilk, Durbin-Watson, residual and Q-Q plots.
+- Optional effect sizes: Cohen's d in the t-tests; η², η²p and ω² in every ANOVA table. The independent t-test report now also shows t, df and the p-value.
+- All of these are included in Word, PDF, CSV, R script, project files and templates.
+
+### Factorial ANOVA
+- New **Factorial ANOVA** in the ANOVA menu: two to six factors, main effects and any set of interactions, optional block, Type III sums of squares.
+- Pairwise comparison (DMRT, LSD, Tukey HSD) of the significant effects, using adjusted means when the design is unbalanced. Simple effects: each factor of an interaction tested and compared at every level of the others. Interaction plots with one panel per level of a third factor. Included in Word, PDF, CSV, R script, project files and templates.
+
+### Principal component analysis
+- New **องค์ประกอบ** menu in the Analyze tab: component loadings and uniqueness with Varimax, Quartimax, Promax, Oblimin or no rotation; number of components by parallel analysis, eigenvalue or a fixed number; KMO, Bartlett's test, component summary, component correlations, initial eigenvalues, scree plot and biplot. Included in Word, PDF, CSV, R script, project files and templates. No new R package.
+- Component scores can be added to the dataset as computed variables.
+
+### Reliability analysis
+- New **ความเชื่อมั่น** menu in the Analyze tab: Cronbach's α, McDonald's ω, scale and item mean / S.D., α and ω if an item is dropped, item-rest correlation, reverse-scored items (with the scale's own minimum and maximum), and an inter-item correlation heatmap. Included in Word, PDF, CSV, R script, project files and templates.
+- Mean and sum scores can be added to the dataset as computed variables.
+
+### Fixes
+- Thai text is no longer garbled on Windows versions before 10 (1903), where R uses the computer's own code page instead of UTF-8. Imported CSV files, project files, Word/PDF/CSV exports and formulas are covered too. `tests/encoding.R` compares every analysis in both situations.
+- Computed variables and row filters accept Thai column names typed without backticks.
+- A project opened right after starting the app now shows its results at once; before, they appeared only after changing a setting.
+- A computed variable based on a transformed variable no longer disappears from the dataset.
+- Settings templates for analyses such as ANOVA and Correlation Matrix can be opened again: option values were mistaken for missing columns.
+
+### Solid-line workspace
+- Replaced the floating glass panels with docked, square panels drawn in solid lines, and gave the top bar a solid purple fill. The numbered tabs, ribbon capsules, icons and gold selection keep their shapes.
+- Numeric columns in result tables are now right-aligned; multi-select options use square check boxes.
+- Option sections start collapsed in every analysis and plot; click a heading to open it.
+- The File button keeps its white label readable on the purple bar when hovered.
+
+### Licences and credits
+- The About page and the installers now list every bundled R package, library and font, with the full licence texts (`THIRD-PARTY-LICENSES.txt`, generated when the app is built).
+- The Windows launcher uses the .NET Framework 4.8 that is part of Windows, so the installer no longer contains Microsoft's .NET files.
+
+### Significance marker
+- The * now sits on the test statistic (F in ANOVA tables, t in the one-sample t-test, mean drop in penalty analysis) instead of the p-value, on screen and in exports. The calculated values are unchanged.
+- The one-sample t-test table now shows the t value, and the ANOVA note always explains the *.
+
 ## 0.1.0 (Initial Desktop Release)
 
 ### Desktop App & Branding

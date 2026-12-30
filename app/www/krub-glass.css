@@ -904,6 +904,9 @@ table.dataTable tbody tr:hover td {
 .krub-about-table tbody tr:last-child td { border-bottom: none; }
 .krub-about-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-muted); }
 .krub-about-table td.lic { white-space: nowrap; color: var(--ink-muted); font-size: 11.5px; }
+.krub-about-more { margin-top: 10px !important; }
+.krub-about-scroll { max-height: 280px; overflow: auto; }
+.krub-about-licence-text { display: block; width: 100%; height: 300px; border: 0; background: #FFFFFF; color-scheme: light; }
 .krub-about-footer {
   padding: 12px 24px;
   border-top: 1px solid var(--line);

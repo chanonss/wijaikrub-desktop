@@ -13,22 +13,34 @@ PROJECT_MAX_BYTES <- 60 * 1024^2
 project_input_ids <- function(method) {
   switch(method,
     frequency = c(variables = "frequency_vars", quantitative = "frequency_quantitative"),
-    one_sample = c(outcomes = "outcomes", mu = "mu", alternative = "alternative"),
-    independent = c(group = "group", outcomes = "outcomes", var_equal = "var_equal", alternative = "alternative"),
-    paired = c(first = "paired_first", second = "paired_second", alternative = "alternative"),
+    one_sample = c(outcomes = "outcomes", mu = "mu", alternative = "alternative",
+      cohen_d = "es_d", d_label = "es_d_label"),
+    independent = c(group = "group", outcomes = "outcomes", var_equal = "var_equal", alternative = "alternative",
+      cohen_d = "es_d", d_label = "es_d_label"),
+    paired = c(first = "paired_first", second = "paired_second", alternative = "alternative",
+      cohen_d = "es_d", d_label = "es_d_label"),
     descriptive = c(layout = "descriptive_layout", statistics = "descriptive_statistics",
       variables = "descriptive_variables", category = "descriptive_category",
       observed_value = "descriptive_value", visualizations = "descriptive_visualizations"),
     anova = c(treatment = "treatment", outcomes = "outcomes", posthoc = "posthoc",
       require_sig = "anova_require_sig", posthoc_cld = "anova_posthoc_cld",
       posthoc_desc = "anova_posthoc_desc", posthoc_matrix = "anova_posthoc_matrix",
-      posthoc_pval = "anova_posthoc_pval", report_table = "anova_report_table"),
+      posthoc_pval = "anova_posthoc_pval", report_table = "anova_report_table",
+      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
     rcbd = c(treatment = "treatment", block = "block", outcomes = "outcomes", posthoc = "posthoc",
       require_sig = "anova_require_sig", posthoc_cld = "anova_posthoc_cld",
       posthoc_desc = "anova_posthoc_desc", posthoc_matrix = "anova_posthoc_matrix",
-      posthoc_pval = "anova_posthoc_pval", report_table = "anova_report_table"),
+      posthoc_pval = "anova_posthoc_pval", report_table = "anova_report_table",
+      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
     twoway = c(outcomes = "outcomes", factor_a = "twoway_a", factor_b = "twoway_b", block = "twoway_block",
-      posthoc = "posthoc", report_table = "anova_report_table"),
+      posthoc = "posthoc", report_table = "anova_report_table",
+      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
+    factorial = c(outcomes = "outcomes", factors = "factorial_factors", interactions = "factorial_interactions",
+      block = "factorial_block", posthoc = "posthoc", require_sig = "anova_require_sig",
+      posthoc_cld = "anova_posthoc_cld", posthoc_desc = "anova_posthoc_desc",
+      posthoc_matrix = "anova_posthoc_matrix", report_table = "anova_report_table",
+      simple = "factorial_simple", simple_sig = "factorial_simple_sig",
+      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
     penalty = c(panelist = "penalty_panelist", product = "penalty_product", overall = "penalty_overall",
       jar = "penalty_jar", pct = "penalty_pct", drop = "penalty_drop", alpha = "penalty_alpha",
       model = "penalty_model"),
@@ -36,6 +48,28 @@ project_input_ids <- function(method) {
       kendall = "corr_kendall", sig = "corr_sig", flag = "corr_flag", show_n = "corr_n",
       ci = "corr_ci", ci_width = "corr_ci_width", hypothesis = "corr_hypothesis",
       plots = "corr_plots", plot_dens = "corr_plot_dens", plot_stats = "corr_plot_stats"),
+    reliability = c(variables = "rel_items", reverse = "rel_reverse", scale_min = "rel_min", scale_max = "rel_max",
+      scale_alpha = "rel_alpha", scale_omega = "rel_omega", scale_mean = "rel_mean", scale_sd = "rel_sd",
+      item_alpha = "rel_item_alpha", item_omega = "rel_item_omega", item_mean = "rel_item_mean",
+      item_sd = "rel_item_sd", item_rest = "rel_item_rest", heatmap = "rel_heatmap"),
+    pca = c(variables = "pca_variables", rotation = "pca_rotation", number = "pca_number", min_eigen = "pca_min_eigen",
+      components = "pca_components", hide = "pca_hide", sort = "pca_sort", kmo = "pca_kmo", bartlett = "pca_bartlett",
+      summary = "pca_summary", correlations = "pca_correlations", eigenvalues = "pca_eigenvalues", scree = "pca_scree",
+      biplot = "pca_biplot", biplot_label = "pca_biplot_label"),
+    crosstab = c(row = "crosstab_row", column = "crosstab_column", chisq = "crosstab_chisq", corrected = "crosstab_corrected",
+      fisher = "crosstab_fisher", association = "crosstab_association", observed = "crosstab_observed",
+      expected = "crosstab_expected", percent_row = "crosstab_percent_row", percent_column = "crosstab_percent_column",
+      percent_total = "crosstab_percent_total", bar = "crosstab_bar"),
+    mann_whitney = c(outcomes = "outcomes", group = "group", median = "np_median", mean_rank = "np_mean_rank", effect = "np_effect", boxplot = "np_boxplot"),
+    wilcoxon = c(first = "paired_first", second = "paired_second", median = "np_median", mean_rank = "np_mean_rank", effect = "np_effect", boxplot = "np_boxplot"),
+    kruskal = c(outcomes = "outcomes", group = "group", posthoc = "kruskal_posthoc", pairs = "np_pairs", letters = "np_letters",
+      median = "np_median", mean_rank = "np_mean_rank", effect = "np_effect", boxplot = "np_boxplot"),
+    friedman = c(variables = "friedman_variables", posthoc = "friedman_posthoc", pairs = "np_pairs", letters = "np_letters",
+      median = "np_median", mean_rank = "np_mean_rank", effect = "np_effect", boxplot = "np_boxplot"),
+    regression = c(outcome = "regression_outcome", covariates = "regression_covariates", factors = "regression_factors",
+      fit = "regression_fit", f_test = "regression_f_test", beta = "regression_beta", ci = "regression_ci",
+      equation = "regression_equation", vif = "regression_vif", shapiro = "regression_shapiro", durbin = "regression_durbin",
+      residual_plot = "regression_residual_plot", qq_plot = "regression_qq_plot"),
     plot_bar = c(bar_mode = "plot_bar_mode", bar_catvar = "plot_bar_catvar", bar_catgroup = "plot_bar_catgroup",
       bar_convar = "plot_bar_convar", bar_congroup1 = "plot_bar_congroup1", bar_congroup2 = "plot_bar_congroup2",
       bar_counts = "plot_bar_counts", bar_counts_labels = "plot_bar_counts_labels", bar_counts_group = "plot_bar_counts_group",
@@ -64,7 +98,7 @@ project_parameter_labels <- function() c(
   alternative = "สมมติฐานทางเลือก", group = "ตัวแปรกลุ่ม", var_equal = "สมมติความแปรปรวนเท่ากัน",
   first = "ตัวแปรครั้งที่ 1", second = "ตัวแปรครั้งที่ 2", layout = "รูปแบบข้อมูล", statistics = "สถิติ",
   category = "ตัวแปรหมวดหมู่", observed_value = "คอลัมน์ค่าสังเกต", visualizations = "แผนภาพ",
-  factor_a = "ปัจจัย A", factor_b = "ปัจจัย B",
+  simple = "ทดสอบ simple effect", simple_sig = "Simple effect เฉพาะปฏิสัมพันธ์ที่มีนัยสำคัญ", factors = "ปัจจัย", interactions = "ปฏิสัมพันธ์ในแบบจำลอง", factor_a = "ปัจจัย A", factor_b = "ปัจจัย B",
   treatment = "ตัวแปรต้น", block = "ตัวแปรบล็อก", posthoc = "วิธีเปรียบเทียบค่าเฉลี่ย",
   require_sig = "แสดงอักษรเฉพาะเมื่อ F มีนัยสำคัญ", posthoc_cld = "ตารางกลุ่มอักษร",
   posthoc_desc = "แสดง N และ S.D. ในตาราง Post Hoc", posthoc_matrix = "ตารางเมทริกซ์เปรียบเทียบรายคู่",
@@ -75,7 +109,24 @@ project_parameter_labels <- function() c(
   pearson = "Pearson's r", spearman = "Spearman's rho", kendall = "Kendall's tau-b",
   sig = "แสดงค่า p-value", flag = "ทำเครื่องหมายนัยสำคัญ", show_n = "แสดงจำนวนข้อมูล (N)",
   ci = "ช่วงความเชื่อมั่น (CI)", ci_width = "ระดับความเชื่อมั่น (%)", hypothesis = "สมมติฐาน",
-  plots = "แผนภาพเมทริกซ์สหสัมพันธ์", plot_dens = "เส้นความหนาแน่นแนวทแยง", plot_stats = "แสดงค่าสถิติบนแผนภาพ")
+  plots = "แผนภาพเมทริกซ์สหสัมพันธ์", plot_dens = "เส้นความหนาแน่นแนวทแยง", plot_stats = "แสดงค่าสถิติบนแผนภาพ",
+  reverse = "ข้อที่กลับคะแนน", scale_min = "คะแนนต่ำสุดของแบบวัด", scale_max = "คะแนนสูงสุดของแบบวัด",
+  scale_alpha = "Cronbach's α", scale_omega = "McDonald's ω", scale_mean = "ค่าเฉลี่ยทั้งฉบับ", scale_sd = "S.D. ทั้งฉบับ",
+  item_alpha = "α เมื่อตัดข้อ", item_omega = "ω เมื่อตัดข้อ", item_mean = "ค่าเฉลี่ยรายข้อ", item_sd = "S.D. รายข้อ",
+  item_rest = "สหสัมพันธ์รายข้อกับข้ออื่นรวม", heatmap = "แผนภาพสหสัมพันธ์ระหว่างข้อ",
+  rotation = "การหมุนแกน", number = "วิธีกำหนดจำนวนองค์ประกอบ", min_eigen = "เกณฑ์ eigenvalue", components = "จำนวนองค์ประกอบที่กำหนด",
+  hide = "ซ่อนน้ำหนักที่ต่ำกว่า", sort = "เรียงน้ำหนักตามขนาด", kmo = "ค่า KMO", bartlett = "Bartlett's test",
+  summary = "สรุปองค์ประกอบ", correlations = "สหสัมพันธ์ระหว่างองค์ประกอบ", eigenvalues = "Eigenvalue เริ่มต้น",
+  scree = "Scree plot", biplot = "Biplot", biplot_label = "ป้ายชื่อใน biplot",
+  cohen_d = "Cohen's d", d_label = "แสดงความหมายของ Cohen's d", eta = "Eta squared (η²)", partial_eta = "Partial eta squared (η²p)",
+  omega = "Omega squared (ω²)", row = "ตัวแปรแถว", column = "ตัวแปรคอลัมน์", chisq = "Pearson χ²",
+  corrected = "χ² ปรับค่าความต่อเนื่อง", fisher = "Fisher's exact test", association = "Phi และ Cramér's V",
+  observed = "จำนวนที่นับได้", expected = "จำนวนที่คาดหวัง", percent_row = "ร้อยละตามแถว", percent_column = "ร้อยละตามคอลัมน์",
+  percent_total = "ร้อยละของทั้งหมด", bar = "แผนภูมิแท่ง", median = "มัธยฐานและ IQR", mean_rank = "อันดับเฉลี่ย",
+  effect = "ขนาดอิทธิพล", boxplot = "แผนภาพกล่อง", pairs = "ตารางเปรียบเทียบรายคู่", letters = "ตารางกลุ่มอักษร",
+  outcome = "ตัวแปรตาม", covariates = "ตัวแปรต้นที่เป็นตัวเลข", fit = "R, R² และ R² ปรับแล้ว", f_test = "ผลทดสอบ F ของแบบจำลอง",
+  beta = "สัมประสิทธิ์มาตรฐาน (β)", equation = "สมการถดถอย", vif = "VIF", shapiro = "Shapiro-Wilk ของค่าคลาดเคลื่อน",
+  durbin = "Durbin-Watson", residual_plot = "Residual plot", qq_plot = "Q-Q plot")
 
 project_describe_parameters <- function(parameters) {
   labels <- project_parameter_labels()
@@ -139,7 +190,7 @@ project_write <- function(file, snapshot, data = NULL) {
   dir.create(directory)
   on.exit(unlink(directory, recursive = TRUE), add = TRUE)
   writeLines(enc2utf8(as.character(json)), file.path(directory, "project.json"), useBytes = TRUE)
-  utils::write.csv(data, file.path(directory, "data.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  write_csv_utf8(data, file.path(directory, "data.csv"), row.names = FALSE, na = "")
   writeLines(c("WijaiKrub project", "", "project.json: analysis settings",
     "data.csv: the dataset used (contains respondents' data; share with care)"), file.path(directory, "README.txt"))
   zip::zipr(file, list.files(directory, full.names = TRUE), root = directory)
@@ -214,18 +265,16 @@ project_read <- function(path) {
 
 # Reads data.csv back with the column types recorded when the project was saved.
 project_read_data <- function(path, classes) {
-  header <- names(utils::read.csv(path, nrows = 1L, check.names = FALSE, encoding = "UTF-8", fileEncoding = "UTF-8"))
+  header <- names(read_csv_utf8(path, nrows = 1L, check.names = FALSE))
   col_classes <- vapply(header, function(name) if (identical(unname(classes[name]), "numeric")) "numeric" else "character", "")
-  data <- utils::read.csv(path, check.names = FALSE, stringsAsFactors = FALSE, na.strings = "",
-    colClasses = unname(col_classes), encoding = "UTF-8", fileEncoding = "UTF-8")
+  data <- read_csv_utf8(path, check.names = FALSE, stringsAsFactors = FALSE, na.strings = "",
+    colClasses = unname(col_classes))
   names(data) <- header
   data
 }
 
 # Columns named by the settings that the loaded data does not have (for templates).
 project_missing_columns <- function(method, parameters, data_names) {
-  roles <- setdiff(names(project_input_ids(method)),
-    c("mu", "alternative", "var_equal", "layout", "statistics", "visualizations", "posthoc", "pct", "drop", "alpha", "model"))
-  wanted <- unique(unlist(parameters[intersect(roles, names(parameters))], use.names = FALSE))
+  wanted <- as.character(unlist(recipe_columns(method, parameters), use.names = FALSE))
   setdiff(wanted[nzchar(wanted)], data_names)
 }

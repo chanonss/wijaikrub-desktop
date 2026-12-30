@@ -1,4 +1,4 @@
-source(file.path("R", "version.R"), local = TRUE)
+source_utf8(file.path("R", "version.R"))
 HET_ANALYTICS_VERSION <- app_version()
 HET_ANALYTICS_DISPLAY_VERSION <- sub("\\+.*$", "", HET_ANALYTICS_VERSION)
 HET_ANALYTICS_ALPHA <- 0.05
@@ -13,7 +13,16 @@ METHOD_LABELS <- c(
   descriptive = "สถิติเชิงพรรณนา",
   penalty = "Penalty analysis (JAR)",
   twoway = "Two-way ANOVA (Factorial)",
+  factorial = "Factorial ANOVA (หลายปัจจัย)",
   correlation = "Correlation Matrix (เมทริกซ์สหสัมพันธ์)",
+  reliability = "Reliability Analysis (ความเชื่อมั่นของแบบวัด)",
+  pca = "Principal Component Analysis (PCA)",
+  crosstab = "ตารางไขว้และไคสแควร์ (Crosstabs, χ²)",
+  mann_whitney = "Mann-Whitney U test",
+  wilcoxon = "Wilcoxon signed-rank test",
+  kruskal = "Kruskal-Wallis test",
+  friedman = "Friedman test",
+  regression = "Linear Regression (ถดถอยเชิงเส้น)",
   plot_bar = "Bar Plot (แผนภูมิแท่ง)",
   plot_box = "Box Plot (แผนภาพกล่อง)",
   plot_hist = "Histogram (ฮิสโตแกรม)",
@@ -40,6 +49,12 @@ METHODOLOGY <- c(
     "วิเคราะห์ความแปรปรวนแบบสองปัจจัย (Factorial) พร้อมปฏิสัมพันธ์ระหว่างปัจจัย ",
     "ด้วยผลรวมกำลังสองแบบ Type III และเปรียบเทียบค่าเฉลี่ยด้วยฟังก์ชันของแพ็กเกจ agricolae ",
     "เมื่อผลมีนัยสำคัญที่ระดับ 0.05 พร้อมตรวจสอบข้อตกลงเบื้องต้นด้วย Shapiro-Wilk และ Levene"
+  ),
+  factorial = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "วิเคราะห์ความแปรปรวนแบบแฟกทอเรียล (Factorial ANOVA) ตั้งแต่ 2 ปัจจัยขึ้นไป พร้อมปฏิสัมพันธ์ระหว่างปัจจัยที่เลือก ",
+    "ด้วยผลรวมกำลังสองแบบ Type III และเปรียบเทียบค่าเฉลี่ยจากแบบจำลอง (estimated marginal means) ที่ระดับนัยสำคัญ 0.05 ",
+    "พร้อมตรวจสอบข้อตกลงเบื้องต้นด้วย Shapiro-Wilk และ Levene"
   ),
   penalty = paste0(
     "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
@@ -88,6 +103,47 @@ METHODOLOGY <- c(
     "คำนวณเมทริกซ์สหสัมพันธ์แบบจับคู่ (Pairwise complete cases) ด้วยฟังก์ชัน cor.test() ",
     "รองรับค่าสัมประสิทธิ์สหสัมพันธ์แบบ Pearson's r, Spearman's rho และ Kendall's tau-b ",
     "พร้อมการทดสอบนัยสำคัญแบบสองด้านหรือด้านเดียว ช่วงความเชื่อมั่น และแผนภาพเมทริกซ์สหสัมพันธ์"
+  ),
+  reliability = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "วิเคราะห์ความเชื่อมั่นแบบความสอดคล้องภายในของแบบวัดด้วยสัมประสิทธิ์แอลฟาของครอนบาค (Cronbach's α) ",
+    "และสัมประสิทธิ์โอเมกาของแมคโดนัลด์ (McDonald's ω, omega total) จากการวิเคราะห์องค์ประกอบเดียวด้วยวิธี minimum residual ",
+    "โดยใช้เฉพาะผู้ตอบที่ตอบครบทุกข้อ (listwise deletion)"
+  ),
+  pca = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "วิเคราะห์องค์ประกอบหลัก (Principal Component Analysis) จากเมทริกซ์สหสัมพันธ์ ",
+    "โดยใช้เฉพาะแถวที่มีข้อมูลครบทุกตัวแปร (listwise deletion)"
+  ),
+  crosstab = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "ทดสอบความสัมพันธ์ระหว่างตัวแปรเชิงกลุ่มด้วยการทดสอบไคสแควร์ของเพียร์สัน (Pearson's chi-squared test) ",
+    "และ Fisher's exact test รายงานขนาดความสัมพันธ์ด้วย Cramér's V"
+  ),
+  mann_whitney = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "เปรียบเทียบความแตกต่างระหว่าง 2 กลุ่มที่เป็นอิสระต่อกันด้วยการทดสอบ Mann-Whitney U ",
+    "รายงานขนาดอิทธิพลด้วย rank-biserial correlation"
+  ),
+  wilcoxon = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "เปรียบเทียบข้อมูลที่วัดซ้ำ 2 ครั้งด้วยการทดสอบ Wilcoxon signed-rank ",
+    "รายงานขนาดอิทธิพลด้วย rank-biserial correlation"
+  ),
+  kruskal = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "เปรียบเทียบความแตกต่างระหว่างกลุ่มด้วยการทดสอบ Kruskal-Wallis ",
+    "และเปรียบเทียบรายคู่ด้วยวิธีที่ผู้ใช้เลือก (Dunn ปรับค่า p ด้วย Bonferroni หรือ Dwass-Steel-Critchlow-Fligner)"
+  ),
+  friedman = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "เปรียบเทียบข้อมูลที่วัดซ้ำตั้งแต่ 3 ครั้งขึ้นไปด้วยการทดสอบ Friedman ",
+    "รายงานขนาดอิทธิพลด้วย Kendall's W และเปรียบเทียบรายคู่ด้วยวิธี Durbin-Conover เมื่อผู้ใช้เลือก"
+  ),
+  regression = paste0(
+    "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
+    "วิเคราะห์การถดถอยเชิงเส้น (Linear regression) โดยนำตัวแปรต้นทุกตัวเข้าสู่แบบจำลองพร้อมกัน (Enter) ",
+    "ตรวจสอบภาวะร่วมเส้นตรงพหุด้วยค่า VIF และการแจกแจงปกติของค่าคลาดเคลื่อนด้วย Shapiro-Wilk"
   ),
   plot_bar = "สร้างแผนภูมิแท่ง (Bar Plot) ด้วยแพ็กเกจ ggplot2 ในโปรแกรม R พร้อมตัวเลือกแถบความคลาดเคลื่อนและชุดสีสำหรับงานตีพิมพ์",
   plot_box = "สร้างแผนภาพกล่อง (Box Plot) ด้วยแพ็กเกจ ggplot2 ในโปรแกรม R แสดงมัธยฐาน พิสัยระหว่างควอไทล์ และค่าผิดปกติ",
@@ -380,7 +436,7 @@ raw_section <- function(label, details, descriptive = NULL, outputs = list(),
 raw_print <- function(object) {
   old <- options(digits = 10, width = 110, max.print = .Machine$integer.max)
   on.exit(options(old), add = TRUE)
-  paste(utils::capture.output(print(object)), collapse = "\n")
+  restore_printed(paste(utils::capture.output(print(object)), collapse = "\n"))
 }
 
 raw_technical_info <- function() {
@@ -628,7 +684,7 @@ frequency_analysis <- function(data, variables, quantitative = character()) {
   )
 }
 
-one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided") {
+one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE) {
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_numeric(data, outcomes)
 
@@ -650,7 +706,8 @@ one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided
     raw_sections[[index]] <<- raw_section(outcome,
       c(paste0("x = ", outcome, "; mu = ", mu, "; alternative = ", alternative),
         paste0("Used: ", length(x), "; excluded missing values: ", nrow(data) - length(x))),
-      raw_descriptive_summary(stats::setNames(list(x), outcome)), list("stats::t.test()" = test))
+      raw_descriptive_summary(stats::setNames(list(x), outcome)),
+      c(list("stats::t.test()" = test), if (isTRUE(cohen_d)) list("Cohen's d" = cohens_d(x, mu = mu))))
     significant <- is.finite(test$p.value) && test$p.value <= HET_ANALYTICS_ALPHA
     marker <- if (significant) "*" else superscript_marker("ns")
     data.frame(
@@ -658,7 +715,9 @@ one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided
       `ค่าเฉลี่ย (x̄)` = mean_sd(x),
       `ค่ามาตรฐาน (μ₀)` = format_stat(mu),
       `ซ้ำ (n)` = length(x),
-      `p-value` = paste0(format_p(test$p.value), marker),
+      t = paste0(format_stat(unname(test$statistic)), marker),
+      `p-value` = format_p(test$p.value),
+      d = cohens_d(x, mu = mu),
       significant = significant,
       check.names = FALSE,
       stringsAsFactors = FALSE
@@ -666,7 +725,9 @@ one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided
   })
   result <- do.call(rbind, results)
   significant <- result$significant
-  result$significant <- NULL
+  d <- result$d
+  result$significant <- result$d <- NULL
+  if (isTRUE(cohen_d)) result <- add_cohens_d(result, d, d_label)
 
   dropped_counts <- vapply(outcomes, function(outcome) sum(is.na(data[[outcome]])), integer(1))
   diagnostics <- if (any(dropped_counts > 0)) {
@@ -679,14 +740,14 @@ one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided
   list(
     table = result,
     raw_sections = raw_sections,
-    note = note_one_sample(significant),
+    note = paste(c(note_one_sample(significant), if (isTRUE(cohen_d) && isTRUE(d_label)) COHENS_D_NOTE), collapse = "\n"),
     methodology = unname(METHODOLOGY[["one_sample"]]),
     diagnostics = diagnostics
   )
 }
 
 independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
-                                 alternative = "two.sided") {
+                                 alternative = "two.sided", cohen_d = FALSE, d_label = TRUE) {
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_columns(data, group)
   assert_numeric(data, outcomes)
@@ -717,7 +778,7 @@ independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
   report <- do.call(rbind, table_rows)
   significant <- logical(length(outcomes))
   usage_notes <- character(length(outcomes))
-  raw_sections <- vector("list", length(outcomes))
+  raw_sections <- statistics <- vector("list", length(outcomes))
 
   for (i in seq_along(outcomes)) {
     outcome <- outcomes[[i]]
@@ -745,11 +806,14 @@ independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
       paste0("ตัวแปร ", outcome),
       y ~ g, var.equal = var_equal, alternative = alternative
     )
+    halves <- split(y, g)
+    d <- cohens_d(halves[[1L]], halves[[2L]], pooled = var_equal)
     raw_sections[[i]] <- raw_section(outcome,
       c(paste0("y = ", outcome, "; g = ", group, "; var.equal = ", var_equal,
         "; alternative = ", alternative),
         paste0("Used: ", length(y), "; excluded missing rows: ", dropped_rows)),
-      raw_descriptive_summary(split(y, g)), list("stats::t.test()" = test))
+      raw_descriptive_summary(split(y, g)), c(list("stats::t.test()" = test), if (isTRUE(cohen_d)) list("Cohen's d" = d)))
+    statistics[[i]] <- t_statistics_table(outcome, test, if (isTRUE(cohen_d)) d, d_label)
     significant[[i]] <- is.finite(test$p.value) && test$p.value <= HET_ANALYTICS_ALPHA
     means <- tapply(y, g, mean)
     markers <- rep(superscript_marker("ns"), 2)
@@ -766,14 +830,17 @@ independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
   if (length(outcomes) == 1) names(report)[2] <- "ค่าเฉลี่ย (x̄)"
   list(
     table = report,
-    note = note_group_comparison(significant),
+    tables = list(list(title = "ค่าเฉลี่ยแต่ละกลุ่ม", data = report),
+      list(title = if (isTRUE(cohen_d)) "ค่าสถิติ t และขนาดอิทธิพล" else "ค่าสถิติ t", data = do.call(rbind, statistics))),
+    note = paste(c(note_group_comparison(significant), SIGNIFICANCE_NOTE,
+      if (isTRUE(cohen_d) && isTRUE(d_label)) COHENS_D_NOTE), collapse = "\n"),
     raw_sections = raw_sections,
     methodology = unname(METHODOLOGY[["independent"]]),
     diagnostics = paste0("จำนวนข้อมูลที่ใช้ — ", paste(usage_notes, collapse = "; "))
   )
 }
 
-paired_analysis <- function(data, first, second, alternative = "two.sided") {
+paired_analysis <- function(data, first, second, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE) {
   if (identical(first, second)) stop("กรุณาเลือกตัวแปรคู่ที่แตกต่างกัน", call. = FALSE)
   assert_numeric(data, c(first, second))
   complete <- stats::complete.cases(data[[first]], data[[second]])
@@ -811,16 +878,21 @@ paired_analysis <- function(data, first, second, alternative = "two.sided") {
     stringsAsFactors = FALSE
   )
 
+  d <- cohens_d(x - y)
   list(
     table = report,
-    note = note_group_comparison(significant),
+    tables = if (isTRUE(cohen_d)) list(list(title = "ค่าเฉลี่ยแต่ละครั้ง", data = report),
+      list(title = "ค่าสถิติ t และขนาดอิทธิพล", data = stats::setNames(
+        t_statistics_table(paste(first, "กับ", second), test, d, d_label), c("คู่ที่เปรียบเทียบ", "t", "df", "p-value", "Cohen's d", if (isTRUE(d_label)) "ความหมาย")))),
+    note = paste(c(note_group_comparison(significant), if (isTRUE(cohen_d)) SIGNIFICANCE_NOTE,
+      if (isTRUE(cohen_d) && isTRUE(d_label)) COHENS_D_NOTE), collapse = "\n"),
     raw_sections = list(raw_section(paste(first, "vs", second),
       c(paste0("x = ", first, "; y = ", second, "; paired = TRUE; alternative = ", alternative),
         paste0("Complete pairs: ", length(x), "; excluded pairs: ", sum(!complete)),
         "All three descriptive rows use the same complete pairs as the test; difference = x - y."),
       raw_descriptive_summary(stats::setNames(list(x, y, x - y),
         c(first, second, paste0("Difference (", first, " - ", second, ")")))),
-      list("stats::t.test()" = test))),
+      c(list("stats::t.test()" = test), if (isTRUE(cohen_d)) list("Cohen's d" = d)))),
     methodology = unname(METHODOLOGY[["paired"]]),
     diagnostics = paste0(
       "จำนวนข้อมูลคู่สมบูรณ์ = ", length(x),
@@ -922,7 +994,7 @@ posthoc_pairwise_matrix <- function(model, treatment_term, method, treatment_lev
 
 run_anova_model <- function(data, outcome, treatment, block = NULL, posthoc = "DMRT",
                             require_sig = TRUE, posthoc_cld = TRUE, posthoc_desc = TRUE,
-                            posthoc_matrix = FALSE, posthoc_pval = TRUE) {
+                            posthoc_matrix = FALSE, posthoc_pval = TRUE, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
   columns <- c(outcome, treatment, block)
   complete <- stats::complete.cases(data[columns])
   model_data <- data[complete, columns, drop = FALSE]
@@ -1043,15 +1115,18 @@ run_anova_model <- function(data, outcome, treatment, block = NULL, posthoc = "D
     df = as.integer(source_table[["Df"]]),
     SS = vapply(source_table[["Sum Sq"]], format_stat, "", kind = "other"),
     MS = vapply(source_table[["Mean Sq"]], format_stat, "", kind = "other"),
-    F = vapply(source_table[["F value"]], function(v) if (is.na(v)) "" else format_stat(v, "other"), ""),
-    `p-value` = vapply(seq_along(row_names), function(i) {
-      v <- source_table[["Pr(>F)"]][i]
-      if (is.na(v)) "" else paste0(format_p(v), if (v <= HET_ANALYTICS_ALPHA) "*" else "")
+    # The significance marker belongs to the test statistic (F), not to its p-value.
+    F = vapply(seq_along(row_names), function(i) {
+      v <- source_table[["F value"]][i]
+      p <- source_table[["Pr(>F)"]][i]
+      if (is.na(v)) "" else paste0(format_stat(v, "other"), if (!is.na(p) && p <= HET_ANALYTICS_ALPHA) "*" else "")
     }, ""),
+    `p-value` = vapply(source_table[["Pr(>F)"]], function(v) if (is.na(v)) "" else format_p(v), ""),
     check.names = FALSE, stringsAsFactors = FALSE)
   anova_df <- rbind(anova_df, data.frame(`แหล่งความแปรปรวน` = "รวม (Total)", df = sum(anova_df$df),
     SS = format_stat(sum(source_table[["Sum Sq"]]), "other"), MS = "", F = "", `p-value` = "",
     check.names = FALSE, stringsAsFactors = FALSE))
+  anova_df <- add_anova_effects(anova_df, source_table[["Sum Sq"]], source_table[["Df"]], eta, partial_eta, omega)
   means_df <- data.frame(
     `ระดับ` = treatment_levels,
     n = vapply(treatment_levels, function(level) sum(model_frame$.treatment == level), integer(1)),
@@ -1068,7 +1143,7 @@ run_anova_model <- function(data, outcome, treatment, block = NULL, posthoc = "D
     raw = raw_section(outcome,
       c(paste0(".response = ", outcome, "; .treatment = as.factor(", treatment, ")"),
         if (!is.null(block)) paste0(".block = as.factor(", block, ")"),
-        paste0("Formula: ", paste(deparse(formula), collapse = " ")),
+        paste0("Formula: ", restore_printed(paste(deparse(formula), collapse = " "))),
         "ANOVA: summary(aov()); sequential sums of squares, matching the standard report.",
         paste0("Used: ", nrow(model_data), "; excluded missing rows: ", sum(!complete)),
         paste0("Post-hoc selected: ", if (use_posthoc) posthoc else "none", "; alpha = ", HET_ANALYTICS_ALPHA)),
@@ -1121,23 +1196,23 @@ summary_cells <- function(fit, treatment_levels) {
   }, "")
 }
 
-# With a post hoc method the existing letter note is used; without one only the p-value marker needs explaining.
-anova_note <- function(posthoc, significant, final_letter, posthoc_cld = TRUE, posthoc_matrix = FALSE) {
-  notes <- character()
+# Explains the * on F (and in the pairwise matrix) and, with a post hoc method, the letters.
+anova_note <- function(posthoc, significant, final_letter, posthoc_cld = TRUE, posthoc_matrix = FALSE,
+                       starred = any(significant)) {
+  star_note <- paste0("* หมายถึง แตกต่างกันอย่างมีนัยสำคัญทางสถิติที่ระดับ ", format(HET_ANALYTICS_ALPHA),
+    " (p ≤ ", format(HET_ANALYTICS_ALPHA), ")")
+  if (!posthoc_requested(posthoc)) return(paste0(star_note, " ไม่ได้เปรียบเทียบค่าเฉลี่ยรายคู่"))
+  notes <- if (isTRUE(starred) || isTRUE(posthoc_matrix)) star_note else character()
   if (posthoc_requested(posthoc) && isTRUE(posthoc_cld)) {
     notes <- c(notes, note_group_comparison(significant, final_letter))
   }
   if (posthoc_requested(posthoc) && isTRUE(posthoc_matrix)) {
-    notes <- c(notes, paste0(
-      "ตารางเมทริกซ์เปรียบเทียบรายคู่แสดงค่า p-value · * หมายถึง แตกต่างกันอย่างมีนัยสำคัญทางสถิติที่ระดับ ",
-      format(HET_ANALYTICS_ALPHA), " (p ≤ ", format(HET_ANALYTICS_ALPHA), ")"
-    ))
-  }
-  if (!length(notes)) {
-    notes <- paste0("* หมายถึง แตกต่างกันอย่างมีนัยสำคัญทางสถิติที่ระดับ ", format(HET_ANALYTICS_ALPHA),
-      " (p ≤ ", format(HET_ANALYTICS_ALPHA), ") ไม่ได้เปรียบเทียบค่าเฉลี่ยรายคู่")
+    notes <- c(notes, "ตารางเมทริกซ์เปรียบเทียบรายคู่แสดงค่า p-value")
   }
   paste(notes, collapse = "\n")
+}
+anova_starred <- function(fits) {
+  any(vapply(fits, function(fit) any(grepl("*", fit$anova_table$F, fixed = TRUE)), logical(1)))
 }
 # Build only the tables requested: ANOVA always; Post Hoc CLD/Matrix & Descriptive report table are optional.
 anova_report_tables <- function(outcomes, fits, posthoc = "none", report_table = FALSE) {
@@ -1167,7 +1242,7 @@ anova_report_tables <- function(outcomes, fits, posthoc = "none", report_table =
 
 anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
                            require_sig = TRUE, posthoc_cld = TRUE, posthoc_desc = TRUE,
-                           posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE) {
+                           posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_columns(data, treatment)
   assert_numeric(data, outcomes)
@@ -1183,7 +1258,7 @@ anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
   fits <- lapply(outcomes, function(outcome) {
     run_anova_model(data, outcome, treatment, posthoc = posthoc,
       require_sig = require_sig, posthoc_cld = posthoc_cld, posthoc_desc = posthoc_desc,
-      posthoc_matrix = posthoc_matrix, posthoc_pval = posthoc_pval)
+      posthoc_matrix = posthoc_matrix, posthoc_pval = posthoc_pval, eta = eta, partial_eta = partial_eta, omega = omega)
   })
   rows <- lapply(seq_along(outcomes), function(i) {
     fit <- fits[[i]]
@@ -1199,7 +1274,8 @@ anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
   list(
     table = report,
     tables = anova_report_tables(outcomes, fits, posthoc = posthoc, report_table = report_table),
-    note = anova_note(posthoc, significant, final_letter, posthoc_cld = posthoc_cld, posthoc_matrix = posthoc_matrix),
+    note = paste(c(anova_note(posthoc, significant, final_letter, posthoc_cld = posthoc_cld, posthoc_matrix = posthoc_matrix,
+      starred = anova_starred(fits)), anova_effect_note(eta, partial_eta, omega)), collapse = "\n"),
     raw_sections = lapply(fits, `[[`, "raw"),
     methodology = unname(METHODOLOGY[["anova"]]),
     diagnostics = paste0(
@@ -1212,7 +1288,7 @@ anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
 
 rcbd_analysis <- function(data, treatment, block, outcomes, posthoc = "DMRT",
                           require_sig = TRUE, posthoc_cld = TRUE, posthoc_desc = TRUE,
-                          posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE) {
+                          posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
   if (identical(treatment, block)) stop("ตัวแปรต้นและตัวแปรบล็อกต้องแตกต่างกัน", call. = FALSE)
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_columns(data, c(treatment, block))
@@ -1222,7 +1298,7 @@ rcbd_analysis <- function(data, treatment, block, outcomes, posthoc = "DMRT",
   fits <- lapply(outcomes, function(outcome) {
     run_anova_model(data, outcome, treatment, block = block, posthoc = posthoc,
       require_sig = require_sig, posthoc_cld = posthoc_cld, posthoc_desc = posthoc_desc,
-      posthoc_matrix = posthoc_matrix, posthoc_pval = posthoc_pval)
+      posthoc_matrix = posthoc_matrix, posthoc_pval = posthoc_pval, eta = eta, partial_eta = partial_eta, omega = omega)
   })
   rows <- lapply(seq_along(outcomes), function(i) {
     fit <- fits[[i]]
@@ -1239,7 +1315,8 @@ rcbd_analysis <- function(data, treatment, block, outcomes, posthoc = "DMRT",
   list(
     table = report,
     tables = anova_report_tables(outcomes, fits, posthoc = posthoc, report_table = report_table),
-    note = anova_note(posthoc, significant, final_letter, posthoc_cld = posthoc_cld, posthoc_matrix = posthoc_matrix),
+    note = paste(c(anova_note(posthoc, significant, final_letter, posthoc_cld = posthoc_cld, posthoc_matrix = posthoc_matrix,
+      starred = anova_starred(fits)), anova_effect_note(eta, partial_eta, omega)), collapse = "\n"),
     raw_sections = lapply(fits, `[[`, "raw"),
     methodology = unname(METHODOLOGY[["rcbd"]]),
     diagnostics = paste0(
@@ -1259,7 +1336,7 @@ write_docx_report <- function(result, caption, file) {
   if (!nzchar(caption)) caption <- "ผลการวิเคราะห์ทางสถิติ"
 
   format_report_table <- function(data) {
-    table <- flextable::flextable(data)
+    table <- report_flextable(data)
     table <- flextable::theme_booktabs(table)
     table <- flextable::font(table, fontname = "TH Sarabun New", part = "all")
     table <- flextable::fontsize(table, size = 14, part = "all")
@@ -1307,6 +1384,20 @@ write_docx_report <- function(result, caption, file) {
       document <- officer::body_add_img(document, src = path, width = 6, height = 6 * 5 / 7)
     }
   }
+  if (length(result$factorial_plots)) {
+    images <- tempfile("wijaikrub-factorial-")
+    dir.create(images)
+    on.exit(unlink(images, recursive = TRUE), add = TRUE)
+    document <- officer::body_add_par(document, "แผนภาพปฏิสัมพันธ์ (Interaction plot)", style = "heading 2")
+    for (k in seq_along(result$factorial_plots)) {
+      plot <- result$factorial_plots[[k]]
+      path <- file.path(images, paste0("interaction-", k, ".png"))
+      factorial_plot_png(plot, path)
+      size <- factorial_word_size(plot)
+      document <- officer::body_add_par(document, plot$title, style = "Normal")
+      document <- officer::body_add_img(document, src = path, width = size[1], height = size[2])
+    }
+  }
   if (identical(result$method, "penalty")) {
     images <- tempfile("wijaikrub-penalty-")
     dir.create(images)
@@ -1333,6 +1424,39 @@ write_docx_report <- function(result, caption, file) {
     penalty_png(path, 7, 7, function() plot_correlation_matrix(result), res = 200)
     document <- officer::body_add_par(document, "แผนภาพเมทริกซ์สหสัมพันธ์ (Correlation matrix plot)", style = "heading 2")
     document <- officer::body_add_img(document, src = path, width = 6, height = 6)
+  }
+  if (has_reliability_heatmap(result)) {
+    images <- tempfile("wijaikrub-reliability-")
+    dir.create(images)
+    on.exit(unlink(images, recursive = TRUE), add = TRUE)
+    path <- file.path(images, "heatmap.png")
+    reliability_heatmap_png(result, path)
+    document <- officer::body_add_par(document, "แผนภาพสหสัมพันธ์ระหว่างข้อ (Correlation heatmap)", style = "heading 2")
+    document <- officer::body_add_img(document, src = path, width = 6, height = 6)
+  }
+  if (length(result$pca_plots)) {
+    images <- tempfile("wijaikrub-pca-")
+    dir.create(images)
+    on.exit(unlink(images, recursive = TRUE), add = TRUE)
+    for (plot in result$pca_plots) {
+      path <- file.path(images, paste0(plot$file, ".png"))
+      pca_plot_png(plot, path)
+      size <- pca_word_size(plot)
+      document <- officer::body_add_par(document, plot$title, style = "heading 2")
+      document <- officer::body_add_img(document, src = path, width = size[1], height = size[2])
+    }
+  }
+  if (length(result$report_plots)) {
+    images <- tempfile("wijaikrub-report-")
+    dir.create(images)
+    on.exit(unlink(images, recursive = TRUE), add = TRUE)
+    for (plot in result$report_plots) {
+      path <- file.path(images, paste0(plot$file, ".png"))
+      report_plot_png(plot, path)
+      size <- report_plot_word_size(plot)
+      document <- officer::body_add_par(document, plot$title, style = "heading 2")
+      document <- officer::body_add_img(document, src = path, width = size[1], height = size[2])
+    }
   }
   if (isTRUE(result$is_standalone_plot) && !is.null(result$gg_plot)) {
     images <- tempfile("wijaikrub-plot-")

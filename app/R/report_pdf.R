@@ -42,6 +42,7 @@ pdf_report_fit <- function(text, width, size) {
 # Draw one table (header + `rows`) with its top-left corner at (x, y) inches from the page's top-left.
 pdf_report_table <- function(data, rows, x, y, width, page_height, size) {
   cells <- as.matrix(data); cells[is.na(cells)] <- ""
+  numeric <- report_numeric_columns(data)  # number headings sit above their right-aligned numbers
   pad <- 0.06
   natural <- vapply(seq_len(ncol(cells)), function(j)
     max(pdf_report_text_width(colnames(cells)[j], size, "bold"),
@@ -55,8 +56,9 @@ pdf_report_table <- function(data, rows, x, y, width, page_height, size) {
     height = grid::unit(header_h, "in"), just = c("left", "top"), gp = grid::gpar(fill = "#f3f3f3", col = NA))
   left <- x
   for (j in seq_len(ncol(cells))) {
-    grid::grid.text(pdf_report_fit(colnames(cells)[j], widths[j] - 2 * pad, size), x = grid::unit(left + pad, "in"),
-      y = to_y(y + header_h / 2), just = c("left", "center"), gp = grid::gpar(fontsize = size, fontface = "bold"))
+    grid::grid.text(pdf_report_fit(colnames(cells)[j], widths[j] - 2 * pad, size),
+      x = grid::unit(if (numeric[j]) left + widths[j] - pad else left + pad, "in"),
+      y = to_y(y + header_h / 2), just = c(if (numeric[j]) "right" else "left", "center"), gp = grid::gpar(fontsize = size, fontface = "bold"))
     left <- left + widths[j]
   }
   for (k in seq_along(rows)) {
@@ -64,7 +66,7 @@ pdf_report_table <- function(data, rows, x, y, width, page_height, size) {
     left <- x
     for (j in seq_len(ncol(cells))) {
       text <- cells[rows[k], j]
-      numeric_like <- grepl("^[<>]?\\s*[-+0-9.,]+[*a-zA-Zᵃᵇᶜ]*$", text)
+      numeric_like <- numeric[j] || grepl("^[<>]?\\s*[-+0-9.,]+[*a-zA-Zᵃᵇᶜⁿˢ]*$", text)
       grid::grid.text(pdf_report_fit(text, widths[j] - 2 * pad, size),
         x = grid::unit(if (numeric_like) left + widths[j] - pad else left + pad, "in"), y = to_y(top + row_h / 2),
         just = c(if (numeric_like) "right" else "left", "center"), gp = grid::gpar(fontsize = size))
@@ -160,8 +162,20 @@ write_pdf_report <- function(result, caption, file, settings = character(), gene
     for (outcome in utils::head(result$outcomes, TWOWAY_MAX_PLOTS)) local({ o <- outcome
       plot_pages[[length(plot_pages) + 1L]] <<- list(title = paste("Interaction plot —", o), kind = "twoway", outcome = o) })
   }
+  for (plot in result$factorial_plots) {
+    plot_pages[[length(plot_pages) + 1L]] <- list(title = paste("Interaction plot —", plot$title), kind = "factorial", plot = plot)
+  }
   if (identical(result$method, "correlation") && isTRUE(result$corr_plots)) {
     plot_pages[[length(plot_pages) + 1L]] <- list(title = "แผนภาพเมทริกซ์สหสัมพันธ์", kind = "correlation")
+  }
+  for (plot in result$pca_plots) {
+    plot_pages[[length(plot_pages) + 1L]] <- list(title = plot$title, kind = "pca", plot = plot)
+  }
+  for (plot in result$report_plots) {
+    plot_pages[[length(plot_pages) + 1L]] <- list(title = plot$title, kind = "report", plot = plot)
+  }
+  if (has_reliability_heatmap(result)) {
+    plot_pages[[length(plot_pages) + 1L]] <- list(title = "แผนภาพสหสัมพันธ์ระหว่างข้อ", kind = "reliability")
   }
   if (isTRUE(result$is_standalone_plot) && !is.null(result$gg_plot)) {
     plot_pages[[length(plot_pages) + 1L]] <- list(title = unname(METHOD_LABELS[[result$method]]), kind = "standalone_gg")
@@ -197,8 +211,16 @@ write_pdf_report <- function(result, caption, file, settings = character(), gene
         plot_penalty_drop(result$penalty_numeric, spec$product, result$pct_threshold, result$drop_threshold)
       } else if (identical(spec$kind, "twoway")) {
         plot_twoway_interaction(result$twoway[[spec$outcome]]$cells, spec$outcome, result$factor_a, result$factor_b)
+      } else if (identical(spec$kind, "factorial")) {
+        draw_factorial_plot(spec$plot)
+      } else if (identical(spec$kind, "pca")) {
+        draw_pca_plot(spec$plot)
+      } else if (identical(spec$kind, "report")) {
+        draw_report_plot(spec$plot)
       } else if (identical(spec$kind, "correlation")) {
         plot_correlation_matrix(result)
+      } else if (identical(spec$kind, "reliability")) {
+        draw_reliability_heatmap(result)
       } else if (identical(spec$kind, "standalone_gg")) {
         vp <- grid::viewport(x = 0.5, y = 0.48, width = grid::unit(usable_w, "in"), height = grid::unit(page_h - top - bottom - 0.2, "in"))
         print(result$gg_plot, vp = vp)

@@ -183,17 +183,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
           body {
             margin: 0; height: 100vh; display: flex; flex-direction: column;
             align-items: center; justify-content: center; gap: 16px;
-            background: linear-gradient(160deg, #faf7ff 0%, #f1eafc 100%);
+            background: #ffffff;
             font-family: -apple-system, BlinkMacSystemFont, "Sarabun", "Thonburi", sans-serif;
-            color: #2d1b4e; user-select: none;
+            color: #171c26; user-select: none;
           }
-          img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 12px 30px rgba(91, 38, 176, 0.24); }
+          img { width: 96px; height: 96px; border-radius: 22px; }
           h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
-          p { margin: 0; font-size: 14px; color: #5b4b78; }
-          .bar { width: 200px; height: 4px; border-radius: 999px; background: rgba(91, 38, 176, 0.16); overflow: hidden; margin-top: 6px; }
+          p { margin: 0; font-size: 14px; color: #454e5e; }
+          .bar { width: 200px; height: 6px; box-sizing: border-box; border: 1px solid #7d8797; background: #ffffff; overflow: hidden; margin-top: 6px; }
           .bar::after {
-            content: ""; display: block; width: 42%; height: 100%; border-radius: 999px;
-            background: linear-gradient(90deg, #8b5cf6, #5b21b6);
+            content: ""; display: block; width: 42%; height: 100%;
+            background: #5b21b6;
             animation: slide 1.1s ease-in-out infinite;
           }
           @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
