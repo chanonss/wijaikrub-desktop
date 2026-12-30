@@ -96,25 +96,13 @@ parse_utf8 <- function(text, quote_bare = FALSE) {
   # parse() warns about argument names outside the code page; restore_code() repairs those.
   restore_code(suppressWarnings(parse(text = escape_names(text, quote_bare), keep.source = FALSE, encoding = "UTF-8")))
 }
-# For functions that Shiny itself has already read from app.R (which must not use backticked names
-# outside ASCII; tests/encoding.R checks that).
-restore_functions <- function(environment) {
-  if (native_is_utf8()) return(invisible())
-  for (name in ls(environment, all.names = TRUE)) {
-    value <- get(name, envir = environment)
-    if (!is.function(value) || is.primitive(value) || !identical(environment(value), environment)) next
-    body(value, envir = environment) <- restore_code(body(value))
-    assign(name, value, envir = environment)
-  }
-  invisible()
-}
-
 # source() for this app's own files, which are always UTF-8.
 source_utf8 <- function(file, envir = parent.frame()) {
   code <- if (native_is_utf8()) parse(file, keep.source = FALSE, encoding = "UTF-8")
     else parse_utf8(readLines(file, encoding = "UTF-8", warn = FALSE))
-  for (expression in code) eval(expression, envir)
-  invisible()
+  value <- NULL
+  for (expression in code) value <- eval(expression, envir)
+  invisible(value)
 }
 
 # A formula typed by the user. Thai names are quoted first, since R does not accept all of them bare:

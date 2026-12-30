@@ -12,7 +12,7 @@ if (dir.exists(".local/R-library")) .libPaths(c(normalizePath(".local/R-library"
 suppressPackageStartupMessages(library(shiny))
 cat("native:", l10n_info()$codeset, "UTF-8:", l10n_info()[["UTF-8"]], "\n")
 u <- function(text) { Encoding(text) <- "UTF-8"; text }   # this file is read as raw UTF-8 bytes
-names_used <- suppressWarnings(all.names(parse("app.R", encoding = "UTF-8", keep.source = FALSE))); stopifnot(!any(grepl("[^ -~]", names_used, useBytes = TRUE)))
+stopifnot(!any(readBin("app.R", "raw", 1e6) > 127), !any(readBin("R/encoding.R", "raw", 1e6) > 127))
 app <- new.env(parent = globalenv())
 invisible(suppressWarnings(shiny:::sourceUTF8("app.R", app)))
 code <- parse(text = readLines("../tests/encoding-cases.R", encoding = "UTF-8"), encoding = "UTF-8", keep.source = FALSE)
