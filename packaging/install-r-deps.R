@@ -15,7 +15,20 @@ missing <- setdiff(pkgs, installed)
 
 if (length(missing)) {
   message("Installing missing packages into ", target_lib, ": ", paste(missing, collapse = ", "))
-  install.packages(missing, lib = target_lib, repos = "https://cloud.r-project.org")
+  # Prebuilt packages only: compiling everything from source fails. A mirror can be unreachable from
+  # the build machine, so use the first one whose package index loads.
+  options(timeout = 300)
+  mirrors <- c("https://cloud.r-project.org", "https://cran.r-project.org", "https://cran.rstudio.com")
+  has_index <- function(repo) {
+    index <- tryCatch(suppressWarnings(available.packages(contrib.url(repo, "binary"), ignore_repo_cache = TRUE)),
+      error = function(e) NULL)
+    ok <- !is.null(index) && all(missing %in% rownames(index))
+    message(repo, if (ok) ": package index loaded" else ": package index not available")
+    ok
+  }
+  repo <- Find(has_index, mirrors)
+  if (is.null(repo)) stop("No CRAN mirror with prebuilt packages could be reached", call. = FALSE)
+  install.packages(missing, lib = target_lib, repos = repo, type = "binary")
 } else {
   message("All required packages are already installed in ", target_lib)
 }
