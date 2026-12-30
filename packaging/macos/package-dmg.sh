@@ -36,11 +36,17 @@ fi
 
 if [[ -n "${MACOS_SIGN_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ]]; then
   echo "==> submitting $OUT_DMG for Apple notarization"
-  xcrun notarytool submit "$OUT_DMG" \
-    --apple-id "$APPLE_ID" \
-    --team-id "$APPLE_TEAM_ID" \
-    --password "$APPLE_APP_SPECIFIC_PASSWORD" \
-    --wait
+  AUTH=(--apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD")
+  # notarytool exits 0 even when Apple answers "Invalid", so check the status and print Apple's reasons.
+  RESULT="$(xcrun notarytool submit "$OUT_DMG" "${AUTH[@]}" --wait --timeout 1h --output-format json)" || true
+  echo "$RESULT"
+  STATUS="$(printf '%s' "$RESULT" | plutil -extract status raw -o - - 2>/dev/null || true)"
+  if [[ "$STATUS" != "Accepted" ]]; then
+    ID="$(printf '%s' "$RESULT" | plutil -extract id raw -o - - 2>/dev/null || true)"
+    [[ -z "$ID" ]] || xcrun notarytool log "$ID" "${AUTH[@]}" || true
+    echo "error: Apple notarization failed (status: ${STATUS:-unknown})" >&2
+    exit 1
+  fi
   echo "==> stapling notarization ticket to $OUT_DMG"
   xcrun stapler staple "$OUT_DMG"
   xcrun stapler validate "$OUT_DMG"

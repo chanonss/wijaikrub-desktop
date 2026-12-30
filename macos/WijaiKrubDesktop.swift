@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         guard let rscriptPath = locateRscript() else {
             showFatalError(
                 title: "ไม่พบโปรแกรม R บนเครื่องนี้",
-                message: "WijaiKrub ต้องการ R (4.2 ขึ้นไป) เพื่อประมวลผลทางสถิติ\nกรุณาติดตั้ง R จาก https://cran.r-project.org แล้วเปิด WijaiKrub ใหม่อีกครั้ง"
+                message: "WijaiKrub ต้องการ R เวอร์ชัน 4.6 เพื่อประมวลผลทางสถิติ\nกรุณาติดตั้ง R จาก https://cran.r-project.org แล้วเปิด WijaiKrub ใหม่อีกครั้ง"
             )
             return
         }
@@ -311,7 +311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 if !self.serverReady {
                     self.showFatalError(
                         title: "เริ่มเครื่องมือวิเคราะห์ R ไม่สำเร็จ",
-                        message: "R หยุดทำงานก่อนพร้อมใช้งาน (รหัส \(p.terminationStatus))\n\n\(self.rLogBuffer.suffix(800))"
+                        message: "R หยุดทำงานก่อนพร้อมใช้งาน (รหัส \(p.terminationStatus))\nWijaiKrub ต้องใช้ R เวอร์ชัน 4.6 หากเครื่องมีเวอร์ชันอื่น กรุณาติดตั้ง R 4.6 จาก https://cran.r-project.org\n\n\(self.rLogBuffer.suffix(800))"
                     )
                 }
             }

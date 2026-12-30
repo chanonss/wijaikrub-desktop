@@ -50,9 +50,13 @@ if [[ "$SIGN_ID" == "-" ]]; then
   codesign --force --sign - --timestamp=none "$APP/Contents/MacOS/WijaiKrub"
   codesign --force --sign - --timestamp=none "$APP"
 else
-  echo "==> signing bundled R shared libraries with Developer ID ($SIGN_ID)"
-  find "$APP/Contents/Resources/app/.local/R-library" -type f \( -name "*.so" -o -name "*.dylib" \) -print0 \
-    | while IFS= read -r -d '' lib; do
+  echo "==> signing bundled R libraries and helper programs with Developer ID ($SIGN_ID)"
+  # Detect Mach-O by content, not extension: packages also ship bare executables (zip/bin/cmdzip),
+  # and Apple rejects the whole app if any one of them is unsigned.
+  find "$APP/Contents/Resources/app/.local/R-library" -type f -print0 \
+    | xargs -0 -n 200 file -N -F '|' \
+    | awk -F'|' '/Mach-O/ && $1 !~ /\(for architecture/ { print $1 }' \
+    | while IFS= read -r lib; do
         codesign --force --sign "$SIGN_ID" --timestamp --options runtime "$lib"
       done
   codesign --force --sign "$SIGN_ID" --timestamp --options runtime --entitlements "$ENTITLEMENTS" "$APP/Contents/MacOS/WijaiKrub"
