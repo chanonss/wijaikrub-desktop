@@ -22,6 +22,7 @@
 - Mean and sum scores can be added to the dataset as computed variables.
 
 ### Fixes
+- The whole interface no longer slides and springs back when scrolling past an edge with a trackpad or touch screen; only the panels scroll.
 - Thai text is no longer garbled on Windows versions before 10 (1903), where R uses the computer's own code page instead of UTF-8. Imported CSV files, project files, Word/PDF/CSV exports and formulas are covered too. `tests/encoding.R` compares every analysis in both situations.
 - Computed variables and row filters accept Thai column names typed without backticks.
 - A project opened right after starting the app now shows its results at once; before, they appeared only after changing a setting.

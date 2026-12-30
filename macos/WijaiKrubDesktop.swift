@@ -180,6 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         <head>
         <meta charset="utf-8">
         <style>
+          html, body { overscroll-behavior: none; }
           body {
             margin: 0; height: 100vh; display: flex; flex-direction: column;
             align-items: center; justify-content: center; gap: 16px;

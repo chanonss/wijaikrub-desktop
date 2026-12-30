@@ -5,7 +5,10 @@
 :root{--L1:#7D8797;--L2:#B4BCC8;--L3:#D5DAE2;--strip:#E6E9EF;--band:#F4F5F8;--ac:#5B21B6;--tx:#171C26;--tx2:#454E5E;
  --line:#B4BCC8;--ink:#171C26;--ink-muted:#454E5E;--ink-faint:#626C7C;--canvas-bg:#E6E9EF;--app-accent:#5B21B6;--hover-bg:#E3E7EE}
 /* ribbon: same shapes, solid outlines, no shadow/blur */
-.analysis-workspace{grid-template-rows:42px 50px minmax(0,1fr) 26px!important}
+/* The window frame never moves: no elastic overscroll of the page (WebKit on Mac,
+   WebView2 on Windows), and the workspace is never taller than the window. Panels scroll on their own. */
+html,body{overscroll-behavior:none}
+.analysis-workspace{min-height:0!important;grid-template-rows:42px 50px minmax(0,1fr) 26px!important}
 .krub-one-bar{height:42px!important;background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .krub-tab{color:var(--tx)}.krub-tab-num{border-color:var(--L1);color:var(--tx2)}
 .krub-tab.is-active{box-shadow:none;font-weight:600}

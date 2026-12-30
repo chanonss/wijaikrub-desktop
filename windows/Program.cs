@@ -103,6 +103,7 @@ internal sealed class MainForm : Form
             ? $"<img src=\"data:image/png;base64,{Convert.ToBase64String(File.ReadAllBytes(markPath))}\" />"
             : "";
         var html = $@"<!doctype html><html lang='th'><head><meta charset='utf-8'><style>
+          html, body {{ overscroll-behavior:none; }}
           body {{ margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
             background:linear-gradient(160deg,#faf7ff,#f1eafc); font-family:'Segoe UI',sans-serif; color:#2d1b4e; user-select:none; }}
           img {{ width:92px; height:92px; border-radius:20px; box-shadow:0 10px 26px rgba(91,38,176,.22); }}
