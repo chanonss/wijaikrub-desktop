@@ -2,9 +2,32 @@ import Cocoa
 import WebKit
 import Darwin
 
+/// Remembers the last press, so the page can ask for the window to follow it (`performDrag`).
+final class PageView: WKWebView {
+    private(set) var lastMouseDown: NSEvent?
+
+    override func mouseDown(with event: NSEvent) {
+        lastMouseDown = event
+        super.mouseDown(with: event)
+    }
+}
+
+/// Passes page messages on without keeping the app delegate alive.
+final class MessageRelay: NSObject, WKScriptMessageHandler {
+    private let handler: (String) -> Void
+
+    init(_ handler: @escaping (String) -> Void) {
+        self.handler = handler
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let text = message.body as? String { handler(text) }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private var window: NSWindow!
-    private var webView: WKWebView!
+    private var webView: PageView!
     private var rProcess: Process?
     private var serverPort: UInt16 = 0
     private var serverReady = false
@@ -72,17 +95,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
         window = NSWindow(
             contentRect: rect,
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = "WijaiKrub — วิจัยครับ"
+        // One bar, as in the other KrubOffice apps: the page's top bar is the title bar.
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.appearance = NSAppearance(named: .aqua)  // the interface is light only
         window.minSize = NSSize(width: 900, height: 640)
         window.delegate = self
 
         let config = WKWebViewConfiguration()
         config.preferences.setValue(true, forKey: "developerExtrasEnabled")
-        webView = WKWebView(frame: window.contentView!.bounds, configuration: config)
+        config.userContentController.addUserScript(
+            WKUserScript(source: Self.titleBarScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(MessageRelay { [weak self] in self?.titleBarMessage($0) }, name: "titlebar")
+        webView = PageView(frame: window.contentView!.bounds, configuration: config)
         webView.autoresizingMask = [.width, .height]
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -90,7 +120,87 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         window.contentView?.addSubview(webView)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        placeWindowButtons()
     }
+
+    // MARK: - Title Bar
+
+    /// The height of the page's top bar (`.krub-one-bar`), in points at normal zoom.
+    private static let barHeight: CGFloat = 42
+
+    /// The empty parts of the top bar move the window and a double-click zooms it. The window follows
+    /// only once the pointer moves, so ordinary clicks still reach the page.
+    private static let titleBarScript = """
+    (() => {
+      document.documentElement.classList.add('mac-app');
+      const send = text => window.webkit.messageHandlers.titlebar.postMessage(text);
+      const onBar = event => {
+        const bar = document.querySelector('.krub-one-bar');
+        if (event.button !== 0 || event.clientY > (bar ? bar.offsetHeight : \(Int(barHeight)))) return false;
+        if (event.target.closest('button, a, input, select, textarea, [role="menuitem"], .menu-panel, .modal-dialog')) return false;
+        return !bar || bar.contains(event.target) || event.target.matches('.modal, .modal-backdrop');
+      };
+      let start = null;
+      document.addEventListener('mousedown', event => { start = onBar(event) ? [event.clientX, event.clientY] : null; }, true);
+      document.addEventListener('mousemove', event => {
+        if (!start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 3) return;
+        start = null; send('drag');
+      }, true);
+      document.addEventListener('mouseup', () => { start = null; }, true);
+      document.addEventListener('dblclick', event => { if (onBar(event)) send('zoom'); }, true);
+    })();
+    """
+
+    private func titleBarMessage(_ text: String) {
+        if text == "drag" {
+            if let press = webView.lastMouseDown, NSEvent.pressedMouseButtons & 1 == 1 {
+                window.performDrag(with: press)
+            }
+        } else if text == "zoom" {
+            // The same choice as System Settings > Desktop & Dock > double-click a title bar.
+            switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+            case "None": break
+            case "Minimize": window.performMiniaturize(nil)
+            default: window.performZoom(nil)
+            }
+        }
+    }
+
+    /// Centres the close, minimise and zoom buttons in the page's top bar. AppKit puts them back
+    /// whenever it lays the title bar out, so this runs again after each of those moments.
+    private func placeWindowButtons() {
+        guard let window = window, !window.styleMask.contains(.fullScreen) else { return }
+        let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton]
+            .compactMap { window.standardWindowButton($0) }
+        guard let titleBar = buttons.first?.superview, let container = titleBar.superview,
+              let frameView = container.superview else { return }
+        let height = Self.barHeight * webView.pageZoom
+        var frame = container.frame
+        frame.size.height = height
+        frame.origin.y = frameView.isFlipped ? 0 : frameView.bounds.height - height
+        container.frame = frame
+        for button in buttons {
+            button.setFrameOrigin(NSPoint(x: button.frame.origin.x, y: (titleBar.bounds.height - button.frame.height) / 2))
+        }
+    }
+
+    /// Tells the page about zoom and full screen, which change the room it leaves for the buttons.
+    private func updatePageTitleBar() {
+        let fullScreen = window.styleMask.contains(.fullScreen)
+        webView.evaluateJavaScript("""
+        document.documentElement.classList.toggle('mac-fullscreen', \(fullScreen));
+        document.documentElement.style.setProperty('--page-zoom', '\(webView.pageZoom)');
+        """)
+        placeWindowButtons()
+    }
+
+    func windowDidResize(_ notification: Notification) { placeWindowButtons() }
+    func windowDidBecomeKey(_ notification: Notification) { placeWindowButtons() }
+    func windowDidResignKey(_ notification: Notification) { placeWindowButtons() }
+    func windowDidChangeBackingProperties(_ notification: Notification) { placeWindowButtons() }
+    func windowDidEnterFullScreen(_ notification: Notification) { updatePageTitleBar() }
+    func windowDidExitFullScreen(_ notification: Notification) { updatePageTitleBar() }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { updatePageTitleBar() }
 
     private func setupMenus() {
         let mainMenu = NSMenu()
@@ -155,14 +265,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     @objc private func zoomInPage() {
         webView.pageZoom = min(2.0, webView.pageZoom + 0.1)
+        updatePageTitleBar()
     }
 
     @objc private func zoomOutPage() {
         webView.pageZoom = max(0.6, webView.pageZoom - 0.1)
+        updatePageTitleBar()
     }
 
     @objc private func zoomResetPage() {
         webView.pageZoom = 1.0
+        updatePageTitleBar()
     }
 
     // MARK: - Splash Screen

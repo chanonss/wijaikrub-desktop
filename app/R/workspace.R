@@ -109,7 +109,6 @@ workspace_ui <- function() {
     # ROW 1: KrubOffice One-Bar Top Chrome (40px, Light only)
     tags$header(class = "krub-one-bar",
       div(class = "krub-bar-left",
-        tags$button(type = "button", class = "krub-icon-btn", `data-focus` = "right", title = "ซ่อน/แสดงแผงด้านซ้าย", `aria-label` = "ซ่อน/แสดงแผงด้านซ้าย", ui_icon("layout-fluid")),
         tags$nav(class = "menubar krub-file-nav", role = "menubar", `aria-label` = "เมนูไฟล์",
           menu_top("file", "ไฟล์", "file",
             tags$button(type = "button", class = "menu-item", role = "menuitem", `data-workspace-import` = "true",
@@ -135,10 +134,13 @@ workspace_ui <- function() {
           span(class = "krub-tab-num", "5"), span("ส่งออก")),
         tags$button(type = "button", class = "krub-tab", role = "tab", `aria-selected` = "false", `data-ribbon-tab` = "view",
           span(class = "krub-tab-num", "6"), span("มุมมอง"))),
-      div(class = "krub-bar-right",
+      # The open file sits in the middle of the free space, as in the other KrubOffice apps.
+      div(class = "krub-bar-middle",
         div(class = "krub-file-pill", title = "ไฟล์ข้อมูลที่เปิดอยู่",
           span(class = "krub-pill-dot"),
-          textOutput("file_pill_name", inline = TRUE)),
+          textOutput("file_pill_name", inline = TRUE))),
+      div(class = "krub-bar-right",
+        tags$button(type = "button", class = "krub-icon-btn", `data-focus` = "right", title = "ซ่อน/แสดงแผงด้านซ้าย", `aria-label` = "ซ่อน/แสดงแผงด้านซ้าย", ui_icon("layout-fluid")),
         tags$img(class = "krub-app-mark", src = www_asset("wijaikrub-mark.png"), alt = "WijaiKrub", title = "WijaiKrub — วิจัยครับ"))),
 
     # ROW 2: One-Line Floating Capsule Ribbon (52px, switches per numbered tab)

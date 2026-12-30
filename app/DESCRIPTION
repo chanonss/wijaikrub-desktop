@@ -1,6 +1,6 @@
 Package: WijaiKrub
 Title: WijaiKrub (วิจัยครับ) — Statistical Analysis for Research
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Chanon", "Sarasuk", role = c("aut", "cre", "cph")))
 Description: A Thai-language desktop statistical analysis application in the KrubOffice suite.

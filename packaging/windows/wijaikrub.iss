@@ -1,6 +1,6 @@
 ; Inno Setup script for WijaiKrub (วิจัยครับ) Windows x64 Installer
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "0.1.1"
 #endif
 
 [Setup]
@@ -26,6 +26,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+; Remove the program files of the version being replaced (0.1.0 also contained .NET 8). No user data is kept here.
+[InstallDelete]
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.json"
+Type: files; Name: "{app}\createdump.exe"
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\R"
 
 [Files]
 Source: "..\..\build\windows-stage\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

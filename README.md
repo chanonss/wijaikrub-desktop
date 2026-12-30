@@ -5,7 +5,7 @@
 
 ## ความสามารถหลัก
 - **จัดการตัวแปรและข้อมูล:** นำเข้า `.csv`, `.xls`, `.xlsx`, `.ods` · ตั้งค่าตัวแปร คำนวณตัวแปรใหม่ แปลงรหัส/กลับด้านคะแนน Likert และกรองแถวข้อมูล
-- **การวิเคราะห์ทางสถิติ:** สถิติเชิงพรรณนา (Descriptives, Frequencies), t-tests (One-sample, Independent, Paired), ANOVA (One-way, RCBD, Two-way Factorial + Post Hoc DMRT/LSD/HSD), Correlation Matrix (Pearson, Spearman, Kendall) และ Penalty analysis (JAR)
+- **การวิเคราะห์ทางสถิติ:** สถิติเชิงพรรณนา (Descriptives, Frequencies), t-tests (One-sample, Independent, Paired), ANOVA (One-way, RCBD, Two-way, Factorial + Post Hoc DMRT/LSD/HSD), ไคสแควร์, นอนพาราเมตริก (Mann-Whitney, Wilcoxon, Kruskal-Wallis, Friedman), Linear Regression, Correlation Matrix (Pearson, Spearman, Kendall), ความเชื่อมั่น (Cronbach's α, McDonald's ω), PCA และ Penalty analysis (JAR)
 - **แผนภาพสำหรับงานวิจัย (`ggplot2`):** Bar Plot, Box Plot, Histogram, Scatter Plot และ Line Plot ส่งออก PNG 300 dpi และ PDF
 - **รายงานสะสมแบบต่อเนื่องและการส่งออก:** สร้างหลายตารางและหลายแผนภาพต่อเนื่องในรายงานเดียว แล้วส่งออกเป็น Word (`.docx`), PDF, โค้ด R (`.R`), ข้อมูล `.csv` และไฟล์โครงการ `.wijai`
 

@@ -14,7 +14,6 @@ html,body{overscroll-behavior:none}
 .krub-tab.is-active{box-shadow:none;font-weight:600}
 .krub-capsule-ribbon{height:50px;background:#fff!important;border-bottom:1px solid var(--L1)!important;padding:4px 12px 8px}
 .krub-capsule{border:1px solid var(--L2);box-shadow:none;background:#fff}
-.krub-file-pill{border-color:var(--L1);border-width:1px}
 .krub-app-mark{box-shadow:none}
 .krub-cap-btn.is-selected{border-color:#B98500!important}
 .menu-panel{border:1px solid var(--L1)!important;border-radius:6px!important;box-shadow:0 3px 8px rgba(23,28,38,.18)!important;padding:4px!important}
@@ -121,16 +120,55 @@ details.krub-opt-box[open]>summary{border-bottom:1px solid var(--L1)!important}
 .report-pane .dataTables_scrollBody table.dataTable thead th{border:0!important;padding:0 10px!important}
 .report-pane .dataTables_scrollBody table.dataTable tbody tr:first-child td{border-top:0!important}
 
-/* ---- Solid purple top bar ---- */
-.krub-one-bar{background:#4C1D95!important}
-.krub-one-bar .krub-icon-btn,.krub-file-nav .menu-trigger,.krub-file-nav .menu-trigger .menu-glyph{color:#fff!important}
-.krub-file-nav .menu .menu-trigger:hover,.krub-file-nav .menu.is-open>.menu-trigger,.krub-one-bar .krub-icon-btn:hover{background:#6D3FC0!important}
-.krub-tab{color:#fff}.krub-tab-num{border-color:#C9B6EE;color:#fff}
-.krub-tab:hover{background:#6D3FC0;color:#fff}
-.krub-tab.is-active{background:#fff;color:#4C1D95}.krub-tab.is-active .krub-tab-num{background:#4C1D95;border-color:#4C1D95;color:#fff}
-.krub-file-pill{background:transparent;color:#fff;border:1.2px solid #E0A100}.krub-pill-dot{background:#6EE7A0}
-.krub-capsule-ribbon{padding-top:6px}
-.krub-one-bar :focus-visible{outline:2px solid #FFD257!important;outline-offset:1px}
+/* ---- One light top bar, as in KhianKrub, KhitKrub and PhutKrub: File, tabs, the open file in the
+   middle, purple only on the active tab. In the Mac app it is also the window's title bar. ---- */
+.krub-one-bar{background:#F8F9FC!important}
+.krub-capsule-ribbon{background:#F8F9FC!important;padding-top:4px}
+.krub-file-nav .menu-trigger .menu-glyph{display:none!important}
+.krub-file-nav .menu .menu-trigger,.krub-file-nav .menu.is-open>.menu-trigger{color:var(--tx)!important}
+.krub-file-nav .menu .menu-trigger:hover,.krub-one-bar .krub-icon-btn:hover{background:#E3E7EE!important}
+.krub-file-nav .menu.is-open>.menu-trigger{background:#E4DAF7!important}
+.krub-tab-num{border-color:#C9B6EE;color:var(--ac)}
+.krub-tab:hover{background:#E3E7EE}
+.krub-tab.is-active{background:var(--ac);color:#fff}
+.krub-tab.is-active .krub-tab-num{background:#fff;border-color:#fff;color:var(--ac)}
+.krub-bar-middle{flex:1 1 0;min-width:0;display:flex;justify-content:center}
+.krub-bar-right{margin-left:0;flex:0 0 auto}
+.krub-file-pill{background:#fff;color:var(--tx);border:1px solid var(--L2);height:26px;min-width:0}
+.krub-one-bar :focus-visible{outline:2px solid var(--ac)!important;outline-offset:1px}
+/* Mac app: room for the close, minimise and zoom buttons, which keep their size when the page is zoomed. */
+.mac-app .krub-one-bar{padding-left:calc(80px / var(--page-zoom,1))!important;cursor:default}
+.mac-app.mac-fullscreen .krub-one-bar{padding-left:12px!important}
+
+/* ---- Wide tables scroll inside their own frame; the first column (row names) stays in place ---- */
+.report-html-wrap{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.report-html-table{border-collapse:separate;border-spacing:0}
+.report-html-table th{white-space:nowrap}
+.report-html-table th:first-child,.report-html-table td:first-child,
+.report-pane .dataTables_scroll th:first-child,.report-pane .dataTables_scroll td:first-child{position:sticky;left:0;z-index:1;background:#fff!important}
+.report-html-table td:first-child{min-width:72px;max-width:260px}
+.is-scrolled-x .report-html-table th:first-child,.is-scrolled-x .report-html-table td:first-child,
+.is-scrolled-x th:first-child,.is-scrolled-x td:first-child{box-shadow:1px 0 0 var(--L1),5px 0 6px -3px rgba(23,28,38,.22)}
+/* A visible scroll bar, so it is clear that the table goes on. */
+.report-html-wrap::-webkit-scrollbar,.report-pane .dataTables_scrollBody::-webkit-scrollbar{height:11px}
+.report-html-wrap::-webkit-scrollbar-track,.report-pane .dataTables_scrollBody::-webkit-scrollbar-track{background:var(--band)}
+.report-html-wrap::-webkit-scrollbar-thumb,.report-pane .dataTables_scrollBody::-webkit-scrollbar-thumb{background:#9AA3B2;border:2px solid var(--band);border-radius:6px}
+
+/* ---- Kept results (gold pin, grey heading) and the analysis in progress (purple heading and frame) ---- */
+.krub-feed-pin{display:inline-flex;color:#A87400;flex:0 0 auto}
+.krub-feed-pin .ui-icon{width:16px;height:16px}
+.krub-feed-time{color:var(--tx2)!important;white-space:nowrap}
+.krub-active-card{border:2px solid var(--ac)!important}
+.krub-active-head{background:#EDE6FA!important;border-bottom-color:var(--ac)!important}
+.krub-active-badge{color:#42158A!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.krub-active-state{flex:0 0 auto;padding:1px 7px;border-radius:2px;background:var(--ac);color:#fff;font-size:11px;font-weight:600}
+.krub-pin-btn .action-label{display:inline-flex;align-items:center;gap:5px}
+.krub-pin-btn.btn{display:inline-flex!important;align-items:center;gap:5px;flex:0 0 auto}
+.krub-pin-btn .ui-icon{width:14px;height:14px}
+
+/* ---- Option sections open and close smoothly (workspace.js animates the height) ---- */
+details.krub-opt-box>summary::after{transition:transform .2s ease}
+details.krub-opt-box.is-closing>summary::after{transform:none!important}
 
 /* ---- Dialogs, about, notices ---- */
 .modal-content,.krub-about-dialog{border:1px solid var(--L1)!important;border-radius:4px!important;box-shadow:0 6px 20px rgba(23,28,38,.25)!important}
@@ -181,6 +219,9 @@ details.krub-opt-box[open]>summary{border-bottom:1px solid var(--L1)!important}
  .krub-capsule-ribbon .krub-cap-btn{padding:0 6px!important;gap:4px!important;font-size:12.5px!important}
 }
 .report-html-table td.num,.report-pane table.dataTable td.dt-right{white-space:nowrap}
+
+/* The Mac window buttons take 80px of the bar */
+@media(max-width:960px){.mac-app .krub-tab{padding:0 6px 0 4px;gap:4px;font-size:12.5px}.mac-app .krub-bar-right{gap:4px}}
 
 /* The analyze ribbon has nine menus: tighten it step by step so all of them stay visible in a narrow window. */
 @media (max-width: 1290px) {

@@ -1866,8 +1866,10 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     boxplot_height <- paste0(max(320, length(result$plot_series) * 44 + 100), "px")
     active_card <- div(class = "krub-active-card",
       div(class = "krub-active-head",
-        span(class = "krub-active-badge", paste0("#", length(feed) + 1L, " · กำลังแก้ไข (", METHOD_LABELS[[result$method]], ")")),
-        actionButton("pin_current_result", "+ เก็บไว้ในรายงาน", class = "btn-quiet krub-mini-btn")),
+        div(class = "krub-feed-title-wrap",
+          span(class = "krub-active-state", "กำลังทำ"),
+          strong(class = "krub-active-badge", paste0("#", length(feed) + 1L, " ", METHOD_LABELS[[result$method]]))),
+        actionButton("pin_current_result", tagList(ui_icon("pin"), "เก็บไว้ในรายงาน"), class = "btn-quiet krub-mini-btn krub-pin-btn")),
       # Standalone ggplot2 Plots (Bar, Box, Histogram, Scatter, Line) — plot first, summary table below
       if (isTRUE(result$is_standalone_plot)) div(
         class = "descriptive-plot penalty-plot",

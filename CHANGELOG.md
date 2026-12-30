@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 ### Chi-square, nonparametric tests, linear regression and effect sizes
 - New **ไคสแควร์** menu: contingency tables with observed and expected counts and percentages, Pearson chi-square, continuity correction (2×2), Fisher's exact test, phi and Cramér's V, optional bar chart.
@@ -24,16 +24,21 @@
 ### Fixes
 - The whole interface no longer slides and springs back when scrolling past an edge with a trackpad or touch screen; only the panels scroll.
 - Thai text is no longer garbled on Windows versions before 10 (1903), where R uses the computer's own code page instead of UTF-8. Imported CSV files, project files, Word/PDF/CSV exports and formulas are covered too. `tests/encoding.R` compares every analysis in both situations.
+- Installing over 0.1.0 on Windows removes its old program files first, so no Microsoft .NET files or old packages stay behind.
 - Computed variables and row filters accept Thai column names typed without backticks.
 - A project opened right after starting the app now shows its results at once; before, they appeared only after changing a setting.
 - A computed variable based on a transformed variable no longer disappears from the dataset.
 - Settings templates for analyses such as ANOVA and Correlation Matrix can be opened again: option values were mistaken for missing columns.
 
 ### Solid-line workspace
-- Replaced the floating glass panels with docked, square panels drawn in solid lines, and gave the top bar a solid purple fill. The numbered tabs, ribbon capsules, icons and gold selection keep their shapes.
+- Replaced the floating glass panels with docked, square panels drawn in solid lines. The numbered tabs, ribbon capsules, icons and gold selection keep their shapes.
+- One light top bar as in the other KrubOffice apps: File, numbered tabs, the open file in the middle, purple on the active tab. In the Mac app it is also the title bar and holds the window buttons.
+- Wide result tables scroll inside their own frame with the first column fixed; the rest of the report stays in place.
+- Results kept in the report carry a gold pin and the time they were kept; the analysis in progress has a purple heading and frame.
 - Numeric columns in result tables are now right-aligned; multi-select options use square check boxes.
 - Option sections start collapsed in every analysis and plot; click a heading to open it.
-- The File button keeps its white label readable on the purple bar when hovered.
+- Option sections open and close with a short animation (none when the system asks for reduced motion).
+- The word on the File button stays visible while its menu is open.
 
 ### Licences and credits
 - The About page and the installers now list every bundled R package, library and font, with the full licence texts (`THIRD-PARTY-LICENSES.txt`, generated when the app is built).

@@ -1,6 +1,6 @@
 # Build WijaiKrub Windows x64 installer (requires a .NET SDK, R 4.2+, and Inno Setup 6)
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.1.1",
     [string]$RHome = ""
 )
 $ErrorActionPreference = "Stop"

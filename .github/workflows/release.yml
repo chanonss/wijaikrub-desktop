@@ -13,11 +13,32 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
+  # A tag publishes the installers that a manual run already built and tested from the same commit.
+  # Only when there is no such run does the tag build them itself.
+  tested:
+    name: Look for tested installers of this commit
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - id: find
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=success" --jq '.workflow_runs[].id'); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '[.artifacts[] | select(.expired | not) | select(.name == "wijaikrub-macos-dmg" or .name == "wijaikrub-windows-setup")] | length')
+            if [ "$n" = 2 ]; then echo "run=$id" >> "$GITHUB_OUTPUT"; echo "Using run $id"; exit 0; fi
+          done
+          echo "No tested installers; building them now"
+
   macos:
     name: macOS Installer (.dmg)
-    if: ${{ !inputs.windows_only }}
+    needs: tested
+    if: ${{ !inputs.windows_only && !needs.tested.outputs.run }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +80,8 @@ jobs:
 
   windows:
     name: Windows Installer (.exe)
+    needs: tested
+    if: ${{ !needs.tested.outputs.run }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,7 +109,12 @@ jobs:
 
       - name: Install and start the app
         shell: pwsh
-        run: .\packaging\windows\smoke-test.ps1 -Setup (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0 --repo $env:GITHUB_REPOSITORY --pattern "*windows*.exe" --dir previous
+          if ($LASTEXITCODE) { exit 1 }
+          .\packaging\windows\smoke-test.ps1 -Setup (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName -Previous (Get-ChildItem previous\*.exe | Select-Object -First 1).FullName
 
       - name: Upload screenshot of the running app
         if: always()
@@ -116,8 +144,10 @@ jobs:
 
   release:
     name: Publish GitHub Release (Thai)
-    needs: [macos, windows]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tested, macos, windows]
+    if: >-
+      ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.tested.result == 'success' &&
+      (needs.tested.outputs.run || (needs.macos.result == 'success' && needs.windows.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -125,7 +155,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: wijaikrub-*
           merge-multiple: true
+          run-id: ${{ needs.tested.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -133,3 +166,4 @@ jobs:
           name: "WijaiKrub (วิจัยครับ) ${{ github.ref_name }}"
           body_path: packaging/release-notes-th.md
           files: artifacts/*
+          fail_on_unmatched_files: true
