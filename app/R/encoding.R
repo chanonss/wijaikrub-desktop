@@ -57,8 +57,9 @@ restore_result <- function(x) {
   x
 }
 
-# The other way round, for `backticked` names in code that is about to be parsed: written as plain
-# ASCII "<U+0E01>", because parse() would otherwise keep their UTF-8 bytes and call them native.
+# The other way round, for names in code that is about to be parsed, `name` or "name" = value: written
+# as plain ASCII "<U+0E01>". parse() would otherwise keep the UTF-8 bytes of the first kind and call
+# them native, and on Windows turn some characters of the second kind into others (an arrow into ^Z).
 escape_names <- function(text, quote_bare = FALSE) {
   text <- enc2utf8(paste(text, collapse = "\n"))
   escape <- function(token) {
@@ -70,9 +71,13 @@ escape_names <- function(text, quote_bare = FALSE) {
   pattern <- "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|#[^\n]*|`[^`]*`"
   if (quote_bare) pattern <- paste0(pattern, "|[\\p{L}.][\\p{L}\\p{M}\\p{N}._]*")
   found <- gregexpr(paste0("(?s)", pattern), text, perl = TRUE)
+  ends <- found[[1L]] + attr(found[[1L]], "match.length")
+  is_name <- grepl("^\\s*=(?!=)", substring(text, ends, ends + 20L), perl = TRUE)
   regmatches(text, found) <- lapply(regmatches(text, found), function(tokens) {
-    for (i in which(grepl("[^\\x01-\\x7F]", tokens, perl = TRUE) & !grepl("^[\"'#]", tokens)))
-      tokens[i] <- escape(if (startsWith(tokens[i], "`")) tokens[i] else paste0("`", tokens[i], "`"))
+    for (i in which(grepl("[^\\x01-\\x7F]", tokens, perl = TRUE) & !grepl("^['#]", tokens))) {
+      if (!startsWith(tokens[i], "\"")) tokens[i] <- escape(if (startsWith(tokens[i], "`")) tokens[i] else paste0("`", tokens[i], "`"))
+      else if (is_name[i] && !grepl("[\\\\`]", tokens[i])) tokens[i] <- escape(paste0("`", substr(tokens[i], 2L, nchar(tokens[i]) - 1L), "`"))
+    }
     tokens
   })
   text
@@ -81,13 +86,18 @@ escape_names <- function(text, quote_bare = FALSE) {
 # f(<name> = x) becomes restore_names(f(<name> = x)) when a name does not fit in the code page.
 restore_code <- function(code) {
   damaged <- function(name) any(grepl("<U+", name, fixed = TRUE))
+  # The real name if the code page has all its characters, otherwise the ASCII form.
+  real <- function(name) {
+    text <- restore_utf8(name)
+    ifelse(suppressWarnings(enc2utf8(enc2native(text))) == text, text, name)
+  }
   if (is.name(code)) return(if (damaged(as.character(code))) as.name(restore_utf8(as.character(code))) else code)
   if (!is.call(code) && !is.pairlist(code) && !is.expression(code)) return(code)
   if (is.call(code) && identical(code[[1L]], as.name("$")) && is.name(code[[3L]]) && damaged(as.character(code[[3L]])))
     return(call("[[", restore_code(code[[2L]]), restore_utf8(as.character(code[[3L]]))))
   for (i in seq_along(code)) if (!identical(code[[i]], quote(expr = )) && !is.null(code[[i]])) code[[i]] <- restore_code(code[[i]])
   if (damaged(names(code))) {
-    suppressWarnings(names(code) <- restore_utf8(names(code)))  # stored in the code page where possible
+    names(code) <- real(names(code))
     if (is.call(code) && damaged(names(code))) code <- call("restore_names", code)
   }
   code
