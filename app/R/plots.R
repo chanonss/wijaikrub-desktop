@@ -1,4 +1,4 @@
-# Standalone Plots engine (cloned from jamovi scatr Plots tab: Bar, Box, Histogram, Scatter, Line)
+# Standalone Plots engine (Bar, Box, Histogram, Scatter, Line). Own code on ggplot2; no code from jamovi
 # Powered by ggplot2 + ragg for publication-grade Thai typography.
 
 PLOT_METHODS <- c("plot_bar", "plot_box", "plot_hist", "plot_scatter", "plot_line")

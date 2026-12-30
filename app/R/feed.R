@@ -35,6 +35,12 @@ feed_capture_plots <- function(result) {
       width = 7,
       height = 7
     )
+  } else if (has_reliability_heatmap(result)) {
+    p <- file.path(tmp_dir, "reliability.png")
+    side <- reliability_heatmap_size(result)
+    reliability_heatmap_png(result, p, res = 150)
+    plots[[1L]] <- list(title = "แผนภาพสหสัมพันธ์ระหว่างข้อ", filename = "WijaiKrub-reliability-heatmap.png",
+      uri = feed_png_to_data_uri(p), width = side, height = side)
   } else if (identical(result$method, "descriptive") && length(result$visualizations)) {
     if ("histogram" %in% result$visualizations) {
       p <- file.path(tmp_dir, "hist.png")
@@ -51,6 +57,28 @@ feed_capture_plots <- function(result) {
       plots[[length(plots) + 1L]] <- list(
         title = "แผนภาพกล่อง", filename = "WijaiKrub-boxplot.png",
         uri = feed_png_to_data_uri(p), width = 7, height = h_in)
+    }
+  } else if (length(result$report_plots)) {
+    for (plot in result$report_plots) {
+      p <- file.path(tmp_dir, paste0(plot$file, ".png"))
+      report_plot_png(plot, p, res = 160)
+      plots[[length(plots) + 1L]] <- list(title = plot$title, filename = paste0("WijaiKrub-", result$method, "-", plot$file, ".png"),
+        uri = feed_png_to_data_uri(p), width = plot$width, height = plot$height)
+    }
+  } else if (length(result$pca_plots)) {
+    for (plot in result$pca_plots) {
+      p <- file.path(tmp_dir, paste0(plot$file, ".png"))
+      pca_plot_png(plot, p, res = 160)
+      plots[[length(plots) + 1L]] <- list(title = plot$title, filename = paste0("WijaiKrub-pca-", plot$file, ".png"),
+        uri = feed_png_to_data_uri(p), width = plot$width, height = plot$height)
+    }
+  } else if (length(result$factorial_plots)) {
+    for (plot in result$factorial_plots) {
+      p <- file.path(tmp_dir, paste0("factorial-", length(plots) + 1L, ".png"))
+      factorial_plot_png(plot, p, res = 160)
+      plots[[length(plots) + 1L]] <- list(title = paste0("Interaction plot — ", plot$title),
+        filename = paste0("WijaiKrub-interaction-", length(plots) + 1L, ".png"),
+        uri = feed_png_to_data_uri(p), width = plot$width, height = plot$height)
     }
   } else if (identical(result$method, "twoway") && length(result$outcomes)) {
     for (outcome in utils::head(result$outcomes, TWOWAY_MAX_PLOTS)) {
@@ -111,9 +139,10 @@ feed_render_card_ui <- function(item, index) {
   div(class = "krub-feed-card", `data-feed-id` = item$id,
     div(class = "krub-feed-head",
       div(class = "krub-feed-title-wrap",
+        span(class = "krub-feed-pin", title = "เก็บไว้ในรายงานแล้ว", ui_icon("pin")),
         span(class = "krub-feed-num", paste0("#", index)),
         strong(class = "krub-feed-title", title_txt),
-        span(class = "krub-feed-time", item$created_at)),
+        span(class = "krub-feed-time", paste("เก็บแล้ว", item$created_at))),
       div(class = "krub-feed-actions",
         tags$button(type = "button", class = "btn btn-quiet krub-mini-btn",
           onclick = sprintf("Shiny.setInputValue('feed_edit_id', %d, {priority:'event'})", item$id),
@@ -141,7 +170,7 @@ write_docx_feed <- function(results_list, file) {
     stop("ต้องติดตั้งแพ็กเกจ officer และ flextable ก่อนส่งออกรายงาน Word", call. = FALSE)
   }
   format_report_table <- function(data) {
-    table <- flextable::flextable(data)
+    table <- report_flextable(data)
     table <- flextable::theme_booktabs(table)
     table <- flextable::font(table, fontname = "TH Sarabun New", part = "all")
     table <- flextable::fontsize(table, size = 14, part = "all")
@@ -201,6 +230,36 @@ write_docx_feed <- function(results_list, file) {
       img_counter <- img_counter + 1L
       path <- file.path(images, paste0("img-", img_counter, ".png"))
       penalty_png(path, 7, 7, function() plot_correlation_matrix(res), res = 200)
+      document <- officer::body_add_img(document, src = path, width = 6, height = 6)
+    }
+    for (plot in res$factorial_plots) {
+      img_counter <- img_counter + 1L
+      path <- file.path(images, paste0("img-", img_counter, ".png"))
+      factorial_plot_png(plot, path)
+      size <- factorial_word_size(plot)
+      document <- officer::body_add_par(document, paste("Interaction plot —", plot$title), style = "Normal")
+      document <- officer::body_add_img(document, src = path, width = size[1], height = size[2])
+    }
+    for (plot in res$pca_plots) {
+      img_counter <- img_counter + 1L
+      path <- file.path(images, paste0("img-", img_counter, ".png"))
+      pca_plot_png(plot, path)
+      size <- pca_word_size(plot)
+      document <- officer::body_add_par(document, plot$title, style = "Normal")
+      document <- officer::body_add_img(document, src = path, width = size[1], height = size[2])
+    }
+    for (plot in res$report_plots) {
+      img_counter <- img_counter + 1L
+      path <- file.path(images, paste0("img-", img_counter, ".png"))
+      report_plot_png(plot, path)
+      size <- report_plot_word_size(plot)
+      document <- officer::body_add_par(document, plot$title, style = "Normal")
+      document <- officer::body_add_img(document, src = path, width = size[1], height = size[2])
+    }
+    if (has_reliability_heatmap(res)) {
+      img_counter <- img_counter + 1L
+      path <- file.path(images, paste0("img-", img_counter, ".png"))
+      reliability_heatmap_png(res, path)
       document <- officer::body_add_img(document, src = path, width = 6, height = 6)
     }
   }

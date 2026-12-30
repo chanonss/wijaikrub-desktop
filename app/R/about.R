@@ -33,8 +33,22 @@ about_package_info <- function() {
   )
 }
 
+# Packages used through the ones in about_package_info(), with their own version and licence.
+about_other_packages <- function(listed) {
+  pkgs <- setdiff(about_dependency_closure(), listed)
+  pkgs <- pkgs[order(tolower(pkgs))]
+  field <- function(name) vapply(pkgs, function(pkg) {
+    x <- utils::packageDescription(pkg)[[name]]
+    if (is.null(x) || is.na(x)) "-" else as.character(x)
+  }, "", USE.NAMES = FALSE)
+  data.frame(Package = pkgs, Version = field("Version"), License = field("License"), stringsAsFactors = FALSE)
+}
+
 about_page_ui <- function() {
   packages <- about_package_info()
+  others <- about_other_packages(packages$Package)
+  # Written by packaging/third-party-licences.R when an installer or app is built.
+  has_licence_texts <- file.exists(file.path("www", "third-party-licences.txt"))
   platform_label <- paste0(Sys.info()[["sysname"]], " (", Sys.info()[["machine"]], ")")
 
   div(class = "krub-about-backdrop",
@@ -85,9 +99,15 @@ about_page_ui <- function() {
             tags$ul(
               tags$li("สถิติเชิงพรรณนาและตารางแจกแจงความถี่ (Descriptives, Frequencies)"),
               tags$li("การทดสอบค่าที (One-sample, Independent-sample และ Paired-sample t-test)"),
-              tags$li("การวิเคราะห์ความแปรปรวน One-way, RCBD และ Two-way ANOVA (Factorial, Type III SS)"),
+              tags$li("การวิเคราะห์ความแปรปรวน One-way, RCBD, Two-way และ Factorial ANOVA ตั้งแต่ 2 ปัจจัยขึ้นไป (Type III SS)"),
               tags$li("การเปรียบเทียบค่าเฉลี่ยรายคู่ด้วย DMRT, LSD และ Tukey HSD"),
+              tags$li("ขนาดอิทธิพล (Cohen's d, η², η²p และ ω²)"),
+              tags$li("สถิตินอนพาราเมตริก (Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis และ Friedman พร้อมเปรียบเทียบรายคู่)"),
+              tags$li("ตารางไขว้และไคสแควร์ (Crosstabs, Pearson χ², Fisher's exact test, Phi และ Cramér's V)"),
+              tags$li("การถดถอยเชิงเส้น (Linear Regression: ตัวแปรต้นตัวเลขและกลุ่ม, β, VIF, Shapiro-Wilk, Durbin-Watson และแผนภาพ)"),
               tags$li("เมทริกซ์สหสัมพันธ์ (Correlation Matrix: Pearson's r, Spearman's rho, Kendall's tau-b พร้อมแผนภาพ)"),
+              tags$li("ความเชื่อมั่นของแบบวัด (Reliability: Cronbach's α, McDonald's ω, สถิติรายข้อ, ข้อกลับคะแนน และแผนภาพสหสัมพันธ์ระหว่างข้อ)"),
+              tags$li("การวิเคราะห์องค์ประกอบหลัก (PCA: หมุนแกน 4 แบบ, parallel analysis, KMO, Bartlett's test, scree plot, biplot และบันทึกคะแนนองค์ประกอบ)"),
               tags$li("แท็บแผนภาพอิสระ (Bar Plot, Box Plot, Histogram, Scatter Plot, Line Plot) ส่งออก PNG 300 dpi และ PDF เวกเตอร์"),
               tags$li("Penalty analysis จากข้อมูล Just-About-Right (JAR) พร้อมแผนภาพ mean drop และแผนภูมิแท่งซ้อน"),
               tags$li("ส่งออกรายงาน Word (.docx), PDF, ข้อมูล CSV, สคริปต์ R แบบทำงานอิสระ และไฟล์โครงการ (.wijai)")
@@ -103,7 +123,7 @@ about_page_ui <- function() {
         div(class = "krub-about-pane", `data-about-pane` = "packages", hidden = NA,
           p(class = "krub-about-note",
             "WijaiKrub ใช้ ", strong("R Statistical Computing Environment"), " (", R.version.string, ") ",
-            "และแพ็กเกจโอเพนซอร์สจาก CRAN ที่ติดตั้งอยู่บนเครื่องนี้ทุกรายการดังนี้:"),
+            "และแพ็กเกจโอเพนซอร์สจาก CRAN แพ็กเกจที่โปรแกรมเรียกใช้โดยตรงมีดังนี้:"),
           div(class = "krub-about-table-wrap",
             tags$table(class = "krub-about-table",
               tags$thead(tags$tr(
@@ -115,6 +135,20 @@ about_page_ui <- function() {
                 tags$td(class = "num", packages$Version[i]),
                 tags$td(class = "lic", packages$License[i])
               )))
+            )
+          ),
+          tags$details(class = "krub-opt-box krub-about-more",
+            tags$summary(sprintf("แพ็กเกจอื่นที่ใช้ร่วมกัน (%d รายการ)", nrow(others))),
+            div(class = "krub-about-scroll",
+              tags$table(class = "krub-about-table",
+                tags$thead(tags$tr(tags$th("แพ็กเกจ"), tags$th("เวอร์ชัน"), tags$th("สัญญาอนุญาต"))),
+                tags$tbody(lapply(seq_len(nrow(others)), function(i) tags$tr(
+                  tags$td(tags$a(href = paste0("https://cran.r-project.org/package=", others$Package[i]),
+                    target = "_blank", rel = "noopener noreferrer", tags$code(others$Package[i]))),
+                  tags$td(class = "num", others$Version[i]),
+                  tags$td(class = "lic", others$License[i])
+                )))
+              )
             )
           )
         ),
@@ -129,7 +163,7 @@ about_page_ui <- function() {
             p("ซอร์สโค้ดและเอกสารสัญญาอนุญาตฉบับเต็ม: ",
               tags$a(href = "https://github.com/chanonss/wijaikrub-desktop", target = "_blank", rel = "noopener noreferrer",
                 "github.com/chanonss/wijaikrub-desktop"),
-              " (ไฟล์ ", tags$code("LICENSE"), ", ", tags$code("THIRD-PARTY-NOTICES.md"), " และ ", tags$code("USER-AGREEMENT.md"), " แนบมาพร้อมชุดติดตั้งโปรแกรม)")
+              " (ไฟล์ ", tags$code("LICENSE"), ", ", tags$code("THIRD-PARTY-NOTICES.md"), ", ", tags$code("THIRD-PARTY-LICENSES.txt"), " และ ", tags$code("USER-AGREEMENT.md"), " แนบมาพร้อมชุดติดตั้งโปรแกรม)")
           ),
           div(class = "krub-about-section",
             h2("ข้อตกลงการใช้งานและข้อจำกัดความรับผิด"),
@@ -137,9 +171,11 @@ about_page_ui <- function() {
               tags$code("USER-AGREEMENT.md"), ")")
           ),
           div(class = "krub-about-section",
-            h2("ไอคอน"),
+            h2("ไอคอนและโลโก้"),
             p("Icons: ", tags$a(href = "https://tabler.io/icons", target = "_blank", rel = "noopener noreferrer",
-              "Tabler Icons"), " by Paweł Kuna — ใช้งานภายใต้สัญญาอนุญาต MIT License (พร้อมปรับสีตามระบบสีของ KrubOffice)")
+              "Tabler Icons"), " by Paweł Kuna — ใช้งานภายใต้สัญญาอนุญาต MIT License (ปรับสีตามระบบสีของ KrubOffice และบางไอคอนวาดขึ้นใหม่สำหรับวิจัยครับ)"),
+            p("ตัวอักษร ว ในโลโก้มาจากฟอนต์ ", tags$a(href = "https://github.com/cadsondemak/Sarabun", target = "_blank",
+              rel = "noopener noreferrer", "Sarabun"), " © 2018 The Sarabun Project Authors — SIL Open Font License 1.1")
           ),
           div(class = "krub-about-section",
             h2("ภาษา R และโค้ดวิเคราะห์ทางสถิติ"),
@@ -151,6 +187,19 @@ about_page_ui <- function() {
               tags$code("flextable"), ", ", tags$code("ragg"), ", ", tags$code("zip"), " และ ", tags$code("jsonlite"),
               " ตามสัญญาอนุญาตโอเพนซอร์สของแต่ละแพ็กเกจ (ดูรายละเอียดในแท็บ \"R และแพ็กเกจ\")"),
             p("สคริปต์ R ที่ส่งออกจากโปรแกรมเรียกใช้ฟังก์ชันมาตรฐานของ R และแพ็กเกจ CRAN โดยตรง ผู้ใช้สามารถนำไปรันซ้ำและตรวจสอบความถูกต้องใน RStudio ได้อย่างอิสระ")
+          ),
+          div(class = "krub-about-section",
+            h2("ส่วนประกอบอื่นที่มากับโปรแกรม"),
+            tags$ul(
+              tags$li("ไลบรารีภายในแพ็กเกจ R: FreeType, HarfBuzz, FriBidi, libpng, libjpeg-turbo, libtiff, libwebp, ICU, OpenSSL, libxml2, libuv, Mbed TLS, Bootstrap, jQuery, DataTables และอื่น ๆ"),
+              tags$li("ฟอนต์ภายในแพ็กเกจ R: Liberation, Bitstream Vera, Symbola, STIX Two Math และ Font Awesome Free"),
+              if (.Platform$OS.type == "windows") tags$li("Microsoft Edge WebView2 SDK (BSD-3-Clause) และ R สำหรับ Windows (GPL-2 | GPL-3)")
+            ),
+            p("Portions of this software are copyright © The FreeType Project (freetype.org). This software is based in part on the work of the Independent JPEG Group."),
+            if (has_licence_texts) tags$details(class = "krub-opt-box krub-about-more",
+              tags$summary("ข้อความสัญญาอนุญาตฉบับเต็มของทุกส่วนประกอบ"),
+              tags$iframe(class = "krub-about-licence-text", src = www_asset("third-party-licences.txt"),
+                loading = "lazy", title = "ข้อความสัญญาอนุญาตฉบับเต็ม"))
           ),
           div(class = "krub-about-section",
             h2("ระบบออกแบบและลิขสิทธิ์"),

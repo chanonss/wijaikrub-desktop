@@ -19,7 +19,8 @@ internal static class Program
     [STAThread]
     static void Main()
     {
-        ApplicationConfiguration.Initialize();
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new MainForm());
     }
 }
@@ -86,7 +87,7 @@ internal sealed class MainForm : Form
         if (!ready)
         {
             var tail = _rLogs.ToString();
-            if (tail.Length > 800) tail = tail[^800..];
+            if (tail.Length > 800) tail = tail.Substring(tail.Length - 800);
             MessageBox.Show($"เริ่มเครื่องมือวิเคราะห์ R ไม่สำเร็จ\n\n{tail}", "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
             return;
@@ -102,6 +103,7 @@ internal sealed class MainForm : Form
             ? $"<img src=\"data:image/png;base64,{Convert.ToBase64String(File.ReadAllBytes(markPath))}\" />"
             : "";
         var html = $@"<!doctype html><html lang='th'><head><meta charset='utf-8'><style>
+          html, body {{ overscroll-behavior:none; }}
           body {{ margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
             background:linear-gradient(160deg,#faf7ff,#f1eafc); font-family:'Segoe UI',sans-serif; color:#2d1b4e; user-select:none; }}
           img {{ width:92px; height:92px; border-radius:20px; box-shadow:0 10px 26px rgba(91,38,176,.22); }}
@@ -144,9 +146,10 @@ internal sealed class MainForm : Form
 
     private static int FindFreePort()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
+        try { return ((IPEndPoint)listener.LocalEndpoint).Port; }
+        finally { listener.Stop(); }
     }
 
     private void StartRServer(string rscriptPath, string appDir, int port)
@@ -180,7 +183,7 @@ internal sealed class MainForm : Form
 
     private async Task<bool> WaitForServerAsync(int port, TimeSpan timeout)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
+        using var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1) };
         var deadline = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < deadline && !_shuttingDown)
         {
@@ -196,13 +199,27 @@ internal sealed class MainForm : Form
         return false;
     }
 
+    // Rscript starts R as a child process, so end both. .NET Framework has no Kill(entireProcessTree).
+    private static void KillTree(Process process)
+    {
+        using var taskkill = Process.Start(new ProcessStartInfo
+        {
+            FileName = Path.Combine(Environment.SystemDirectory, "taskkill.exe"),
+            Arguments = $"/PID {process.Id} /T /F",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        taskkill?.WaitForExit(5000);
+        if (!process.HasExited) process.Kill();
+    }
+
     private void StopRServer()
     {
         _shuttingDown = true;
         try
         {
             if (_rProcess is { HasExited: false })
-                _rProcess.Kill(entireProcessTree: true);
+                KillTree(_rProcess);
         }
         catch { /* ignore */ }
         _rProcess = null;

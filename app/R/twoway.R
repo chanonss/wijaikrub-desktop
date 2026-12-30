@@ -175,7 +175,7 @@ plot_twoway_interaction <- function(cells, outcome, factor_a, factor_b) {
   invisible(NULL)
 }
 
-twoway_analysis <- function(data, outcomes, factor_a, factor_b, block = NULL, posthoc = "DMRT", report_table = FALSE) {
+twoway_analysis <- function(data, outcomes, factor_a, factor_b, block = NULL, posthoc = "DMRT", report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
   block <- if (length(block) && !is.na(block[1]) && nzchar(block[1])) block[1] else NULL
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   chosen <- c(outcomes, factor_a, factor_b, block)
@@ -191,10 +191,10 @@ twoway_analysis <- function(data, outcomes, factor_a, factor_b, block = NULL, po
   fmt <- function(x, kind = "other") vapply(x, function(v) if (is.na(v)) "" else format_stat(v, kind), "")
   anova_rows <- lapply(outcomes, function(outcome) {
     r <- computed[[outcome]]$anova
-    p_text <- ifelse(is.na(r$p), "", paste0(vapply(r$p, function(v) if (is.na(v)) "" else format_p(v), ""),
-      ifelse(!is.na(r$p) & r$p <= alpha, "*", "")))
-    data.frame(`ตัวแปรตาม` = outcome, `แหล่งความแปรปรวน` = r$label, df = r$df, SS = fmt(r$ss), MS = fmt(r$ms),
-      F = fmt(r$f), `p-value` = p_text, check.names = FALSE, stringsAsFactors = FALSE)
+    p_text <- vapply(r$p, function(v) if (is.na(v)) "" else format_p(v), "")
+    f_text <- paste0(fmt(r$f), ifelse(!is.na(r$p) & r$p <= alpha, "*", ""))
+    add_anova_effects(data.frame(`ตัวแปรตาม` = outcome, `แหล่งความแปรปรวน` = r$label, df = r$df, SS = fmt(r$ss), MS = fmt(r$ms),
+      F = f_text, `p-value` = p_text, check.names = FALSE, stringsAsFactors = FALSE), r$ss, r$df, eta, partial_eta, omega)
   })
   table <- do.call(rbind, anova_rows)
 
@@ -215,11 +215,11 @@ twoway_analysis <- function(data, outcomes, factor_a, factor_b, block = NULL, po
   frequency_table <- do.call(rbind, mean_rows)
 
   notes <- c(
-    paste0("* p ≤ ", format(alpha), "; ผลรวมกำลังสอง Type III (ปรับด้วยปัจจัยอื่นทุกตัว) ซึ่งเท่ากับ Type I เมื่อจำนวนซ้ำในทุกชุดเท่ากัน"),
+    paste0("* หมายถึง มีนัยสำคัญทางสถิติที่ระดับ ", format(alpha), " (p ≤ ", format(alpha), "); ผลรวมกำลังสอง Type III (ปรับด้วยปัจจัยอื่นทุกตัว) ซึ่งเท่ากับ Type I เมื่อจำนวนซ้ำในทุกชุดเท่ากัน"),
     if (!identical(posthoc, "none") && nzchar(posthoc %||% "")) paste0("ตัวอักษรกำกับค่าเฉลี่ย (", posthoc, "): ถ้าปฏิสัมพันธ์ ", factor_a, " × ", factor_b,
       " มีนัยสำคัญ จะเปรียบเทียบค่าเฉลี่ยของทุกชุดสิ่งทดลอง (A × B) และไม่แสดงตัวอักษรของผลหลัก ",
       "ถ้าไม่มีนัยสำคัญ จะแสดงตัวอักษรของผลหลักที่มีนัยสำคัญ; ตัวอักษรเหมือนกัน = ไม่แตกต่างกัน"))
-  notes <- notes[!is.na(notes)]
+  notes <- c(notes[!is.na(notes)], anova_effect_note(eta, partial_eta, omega))
   diag <- unlist(lapply(outcomes, function(outcome) {
     r <- computed[[outcome]]
     c(paste0(outcome, ": Shapiro-Wilk p = ", if (is.na(r$shapiro_p)) "NA" else format_p(r$shapiro_p),

@@ -323,6 +323,32 @@
   document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
   document.addEventListener('dblclick',event=>{const handle=event.target.closest('[data-split]');if(handle){layout[handle.dataset.split]=defaults[handle.dataset.split];apply(true);}});
   window.addEventListener('resize',()=>apply());
+  // Option sections slide open and shut instead of jumping. A second click turns the motion around.
+  const motion=new WeakMap();
+  function toggleSection(box){
+    const summary=box.querySelector(':scope > summary');
+    const opening=!box.open||box.classList.contains('is-closing');
+    const from=box.offsetHeight;
+    motion.get(box)?.cancel();
+    box.classList.toggle('is-closing',!opening);
+    if(opening) box.open=true;
+    const edges=box.offsetHeight-box.clientHeight;
+    const to=opening?box.offsetHeight:summary.offsetHeight+edges;
+    const slide=box.animate([{height:from+'px'},{height:to+'px'}],{duration:200,easing:'ease'});
+    motion.set(box,slide);
+    slide.onfinish=()=>{motion.delete(box);if(!opening)box.open=false;box.classList.remove('is-closing');};
+  }
+  document.addEventListener('click',event=>{
+    const summary=event.target.closest('details.krub-opt-box > summary');
+    if(!summary||event.defaultPrevented||event.target.closest('button, a, input, label')||!summary.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    event.preventDefault();toggleSection(summary.parentElement);
+  });
+  // A table scrolled sideways gets a line beside its fixed first column.
+  document.addEventListener('scroll',event=>{
+    const area=event.target;if(!area.classList)return;
+    const table=area.matches('.report-html-wrap')?area:area.matches('.report-pane .dataTables_scrollBody')?area.closest('.dataTables_scroll'):null;
+    if(table) table.classList.toggle('is-scrolled-x',area.scrollLeft>0);
+  },true);
   function register(){
     if(!window.Shiny)return;
     Shiny.addCustomMessageHandler('workspace-method',value=>{method=value;applyMethod();});

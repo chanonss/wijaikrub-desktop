@@ -86,7 +86,7 @@ compute_eval_env <- function(df) {
 eval_compute_formula <- function(df, formula_text) {
   expr_txt <- trimws(as.character(formula_text %||% ""))
   if (!nzchar(expr_txt)) stop("กรุณากรอกสูตรคำนวณ", call. = FALSE)
-  parsed <- tryCatch(parse(text = expr_txt), error = function(e) stop("สูตรไม่ถูกต้อง: ", conditionMessage(e), call. = FALSE))
+  parsed <- tryCatch(parse_formula_text(expr_txt), error = function(e) stop("สูตรไม่ถูกต้อง: ", conditionMessage(e), call. = FALSE))
   if (length(parsed) != 1L) stop("กรุณากรอกสูตรเพียง 1 นิพจน์", call. = FALSE)
   val <- tryCatch(eval(parsed[[1]], envir = compute_eval_env(df)),
     error = function(e) stop("คำนวณสูตรไม่สำเร็จ: ", conditionMessage(e), call. = FALSE))
@@ -227,42 +227,44 @@ apply_data_prep <- function(raw_data, prep = empty_data_prep()) {
     }
   }
 
-  # 2. Computed Variables
-  if (length(prep$computed)) {
-    for (item in prep$computed) {
-      nm <- trimws(as.character(item$name %||% ""))
-      if (!nzchar(nm)) next
+  # 2-3. Computed variables, then transformed ones. An item may build on another that comes later
+  # in this order (a score made from reverse-coded items), so those left over are tried again
+  # until nothing more can be worked out.
+  apply_item <- function(item) {
+    nm <- trimws(as.character(item$name %||% ""))
+    if (!nzchar(nm)) return(TRUE)
+    if (identical(item$kind, "computed")) {
       val <- tryCatch(eval_compute_formula(df, item$formula), error = function(e) NULL)
-      if (!is.null(val)) {
-        df[[nm]] <- val
-        meta[[nm]] <- list(
-          origin = "computed",
-          formula = item$formula,
-          measure = if (is.numeric(val)) "continuous" else "nominal",
-          description = trimws(as.character(item$description %||% item$formula))
-        )
-      }
-    }
-  }
-
-  # 3. Transformed / Recoded Variables
-  if (length(prep$transforms)) {
-    for (item in prep$transforms) {
-      nm <- trimws(as.character(item$name %||% ""))
+      if (is.null(val)) return(FALSE)
+      entry <- list(
+        origin = "computed",
+        formula = item$formula,
+        measure = if (is.numeric(val)) "continuous" else "nominal",
+        description = trimws(as.character(item$description %||% item$formula))
+      )
+    } else {
       src <- as.character(item$source %||% "")
-      if (!nzchar(nm) || !(src %in% names(df))) next
+      if (!(src %in% names(df))) return(FALSE)
       val <- tryCatch(eval_transform_column(df[[src]], item$mode, item$spec), error = function(e) NULL)
-      if (!is.null(val)) {
-        df[[nm]] <- val
-        meta[[nm]] <- list(
-          origin = "transformed",
-          source = src,
-          mode = item$mode,
-          measure = infer_measure_type(val),
-          description = trimws(as.character(item$description %||% paste0("แปลงจาก ", src)))
-        )
-      }
+      if (is.null(val)) return(FALSE)
+      entry <- list(
+        origin = "transformed",
+        source = src,
+        mode = item$mode,
+        measure = infer_measure_type(val),
+        description = trimws(as.character(item$description %||% paste0("แปลงจาก ", src)))
+      )
     }
+    df[[nm]] <<- val
+    meta[[nm]] <<- entry
+    TRUE
+  }
+  pending <- c(lapply(prep$computed, function(x) c(x, kind = "computed")),
+    lapply(prep$transforms, function(x) c(x, kind = "transformed")))
+  while (length(pending)) {
+    done <- vapply(pending, apply_item, logical(1))
+    if (!any(done)) break
+    pending <- pending[!done]
   }
 
   # 4. Deleted columns
@@ -296,7 +298,7 @@ apply_data_prep <- function(raw_data, prep = empty_data_prep()) {
       if (!nzchar(expr_txt)) next
       active_count <- active_count + 1L
       ok <- tryCatch({
-        res <- eval(parse(text = expr_txt)[[1]], envir = env)
+        res <- eval(parse_formula_text(expr_txt)[[1]], envir = env)
         if (!is.logical(res) || length(res) != nrow(df)) stop("เงื่อนไขต้องให้ค่า TRUE/FALSE")
         res[is.na(res)] <- FALSE
         res

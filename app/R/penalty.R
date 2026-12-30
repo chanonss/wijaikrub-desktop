@@ -260,13 +260,13 @@ penalty_analysis <- function(data, panelist, product, overall, jar, low = NULL, 
   pct_digits <- display_digits("percent")
   mean_drop <- function(x) vapply(x, format_stat, character(1), kind = "mean")
   other <- function(x) vapply(x, format_stat, character(1), kind = "other")
-  p_text <- vapply(seq_len(nrow(pen)), function(i)
-    paste0(format_p(pen$p[i]), if (pen$significant[i]) "*" else ""), character(1))
+  p_text <- vapply(pen$p, format_p, character(1))
+  drop_text <- paste0(mean_drop(pen$drop), ifelse(pen$significant, "*", ""))
   table <- data.frame(
     `ผลิตภัณฑ์` = pen$product, `คุณลักษณะ` = pen$attribute, `ระดับ` = pen$label,
     `ผู้บริโภค (n)` = pen$n,
     `ผู้บริโภค (%)` = format_fixed(pen$pct, pct_digits),
-    `Mean drop` = mean_drop(pen$drop), `S.E.` = other(pen$se), `p-value` = p_text,
+    `Mean drop` = drop_text, `S.E.` = other(pen$se), `p-value` = p_text,
     `Weighted penalty` = other(pen$weighted), `ข้อสรุป` = pen$status,
     check.names = FALSE, stringsAsFactors = FALSE)
 
