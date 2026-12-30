@@ -35,6 +35,11 @@ if [ -d "$ROOT/app/.local/R-library" ]; then
   cp -R "$ROOT/app/.local/R-library" "$APP/Contents/Resources/app/.local/R-library"
 fi
 
+# Licences of every bundled package, for the app folder and the About page
+(cd "$ROOT" && Rscript packaging/third-party-licences.R "$APP/Contents/Resources/app/.local/R-library" \
+  "$APP/Contents/Resources/THIRD-PARTY-LICENSES.txt" macos)
+cp "$APP/Contents/Resources/THIRD-PARTY-LICENSES.txt" "$APP/Contents/Resources/app/www/third-party-licences.txt"
+
 # Localized display name (WijaiKrub in English, วิจัยครับ in Thai)
 mkdir -p "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/th.lproj"
 printf '"CFBundleDisplayName" = "WijaiKrub";\n"CFBundleName" = "WijaiKrub";\n' > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"

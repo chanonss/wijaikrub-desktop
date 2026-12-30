@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      windows_only:
+        description: "Build and test only the Windows installer"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -12,6 +17,7 @@ permissions:
 jobs:
   macos:
     name: macOS Installer (.dmg)
+    if: ${{ !inputs.windows_only }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 8
+      - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -77,6 +83,18 @@ jobs:
           $ver = (Select-String -Path app/DESCRIPTION -Pattern '^Version:\s*(.+)$').Matches[0].Groups[1].Value.Trim()
           $rHome = (Rscript -e "cat(R.home())")
           .\packaging\windows\build-installer.ps1 -Version $ver -RHome $rHome
+
+      - name: Install and start the app
+        shell: pwsh
+        run: .\packaging\windows\smoke-test.ps1 -Setup (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName
+
+      - name: Upload screenshot of the running app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-smoke-test
+          path: dist/smoke-test.png
+          if-no-files-found: ignore
 
       - name: Upload Windows .exe installer artifact
         uses: actions/upload-artifact@v4

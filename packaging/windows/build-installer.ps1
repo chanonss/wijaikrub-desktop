@@ -1,4 +1,4 @@
-# Build WijaiKrub Windows x64 installer (requires .NET 8 SDK, R 4.2+, and Inno Setup 6)
+# Build WijaiKrub Windows x64 installer (requires a .NET SDK, R 4.2+, and Inno Setup 6)
 param(
     [string]$Version = "0.1.0",
     [string]$RHome = ""
@@ -12,9 +12,12 @@ New-Item -ItemType Directory -Path $Stage | Out-Null
 
 Write-Host "==> Publishing Windows WebView2 launcher"
 dotnet publish "$Root\windows\WijaiKrubDesktop.csproj" `
-    -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=false `
-    -o $Stage
+    -c Release -o $Stage
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+# Only our program and WebView2 (BSD-3-Clause) may be here: Windows already contains .NET Framework 4.8.
+$Allowed = '^(WijaiKrub\.(exe|exe\.config|pdb)|Microsoft\.Web\.WebView2\..+|WebView2Loader\.dll)$'
+$Extra = Get-ChildItem -Recurse -File $Stage | Where-Object { $_.Name -notmatch $Allowed }
+if ($Extra) { throw "Unexpected files in the launcher output: $($Extra.Name -join ', ')" }
 
 Copy-Item "$Root\assets\app-icon\WijaiKrub.ico" "$Stage\WijaiKrub.ico"
 Copy-Item "$Root\LICENSE", "$Root\THIRD-PARTY-NOTICES.md", "$Root\USER-AGREEMENT.md" $Stage
@@ -28,6 +31,15 @@ if (Test-Path "$Root\app\.local\R-library") {
     New-Item -ItemType Directory -Path "$AppDest\.local" | Out-Null
     Copy-Item -Recurse "$Root\app\.local\R-library" "$AppDest\.local\R-library"
 }
+
+Write-Host "==> Collecting licences of every bundled package"
+$Rscript = if ($RHome) { Join-Path $RHome "bin\Rscript.exe" } else { "Rscript" }
+Push-Location $Root
+& $Rscript packaging\third-party-licences.R "$AppDest\.local\R-library" "$Stage\THIRD-PARTY-LICENSES.txt" windows
+$LicenceExit = $LASTEXITCODE
+Pop-Location
+if ($LicenceExit -ne 0) { throw "third-party-licences.R failed" }
+Copy-Item "$Stage\THIRD-PARTY-LICENSES.txt" "$AppDest\www\third-party-licences.txt"
 
 if ($RHome -and (Test-Path $RHome)) {
     Write-Host "==> Bundling portable R runtime from $RHome"

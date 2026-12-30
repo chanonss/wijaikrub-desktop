@@ -36,3 +36,15 @@ Name: "{autodesktop}\WijaiKrub"; Filename: "{app}\WijaiKrub.exe"; IconFilename: 
 
 [Run]
 Filename: "{app}\WijaiKrub.exe"; Description: "{cm:LaunchProgram,WijaiKrub}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// The launcher uses .NET Framework 4.8, part of Windows 10 (version 1903 and later) and Windows 11.
+function InitializeSetup(): Boolean;
+var
+  Release: Cardinal;
+begin
+  Result := RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release)
+    and (Release >= 528040);
+  if not Result then
+    MsgBox('WijaiKrub needs .NET Framework 4.8. Please run Windows Update, then install WijaiKrub again.', mbCriticalError, MB_OK);
+end;
