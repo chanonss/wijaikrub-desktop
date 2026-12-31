@@ -58,13 +58,6 @@ feed_capture_plots <- function(result) {
         title = "แผนภาพกล่อง", filename = "WijaiKrub-boxplot.png",
         uri = feed_png_to_data_uri(p), width = 7, height = h_in)
     }
-  } else if (length(result$report_plots)) {
-    for (plot in result$report_plots) {
-      p <- file.path(tmp_dir, paste0(plot$file, ".png"))
-      report_plot_png(plot, p, res = 160)
-      plots[[length(plots) + 1L]] <- list(title = plot$title, filename = paste0("WijaiKrub-", result$method, "-", plot$file, ".png"),
-        uri = feed_png_to_data_uri(p), width = plot$width, height = plot$height)
-    }
   } else if (length(result$pca_plots)) {
     for (plot in result$pca_plots) {
       p <- file.path(tmp_dir, paste0(plot$file, ".png"))
@@ -90,6 +83,12 @@ feed_capture_plots <- function(result) {
         filename = paste0("WijaiKrub-interaction-", length(plots) + 1L, ".png"),
         uri = feed_png_to_data_uri(p), width = 7, height = 5)
     }
+  }
+  for (plot in result$report_plots) {
+    p <- file.path(tmp_dir, paste0(plot$file, ".png"))
+    report_plot_png(plot, p, res = 160)
+    plots[[length(plots) + 1L]] <- list(title = plot$title, filename = paste0("WijaiKrub-", result$method, "-", plot$file, ".png"),
+      uri = feed_png_to_data_uri(p), width = plot$width, height = plot$height)
   }
   plots
 }

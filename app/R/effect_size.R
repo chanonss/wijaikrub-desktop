@@ -43,6 +43,9 @@ t_statistics_table <- function(name, test, d = NULL, label = FALSE) {
   if (is.null(d)) table else add_cohens_d(table, d, label)
 }
 
+# The Levene part of the line under the two-way and factorial tables. `series`: the values of each combination.
+levene_text <- function(p, series) if (min(lengths(series)) < 3L) "ไม่ได้ทดสอบ Levene เพราะมีชุดที่ไม่ถึง 3 ซ้ำ" else paste0("Levene p = ", p)
+
 # Adds the chosen columns to an ANOVA table whose last two rows are the error and the total.
 add_anova_effects <- function(table, ss, df, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
   rows <- seq_len(nrow(table) - 1L)
@@ -63,7 +66,7 @@ draw_report_plot <- function(plot) switch(plot$kind,
   crosstab = plot_crosstab(plot$counts, plot$row, plot$column),
   boxplot = plot_np_boxplot(plot$series, plot$xlab, plot$ylab),
   residual = plot_regression_residuals(plot$fitted, plot$residuals),
-  qq = plot_regression_qq(plot$residuals),
+  qq = plot_regression_qq(plot$residuals, plot$ylab %||% "Standardized residual"),
   stop("Unknown plot"))
 report_plot_png <- function(plot, file, res = 200) penalty_png(file, plot$width, plot$height, function() draw_report_plot(plot), res = res)
 report_plot_word_size <- function(plot) { width <- min(6, plot$width); c(width, width * plot$height / plot$width) }

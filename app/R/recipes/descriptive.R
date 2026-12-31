@@ -26,9 +26,10 @@ for (label in names(series)) {
     median = if (n) stats::median(x) else NA_real_, sd = spread,
     iqr = if (n) stats::IQR(x) else NA_real_, min = if (n) min(x) else NA_real_,
     max = if (n) max(x) else NA_real_, skewness = skewness, kurtosis = kurtosis)
-  selected <- setdiff(settings$statistics, "frequency")
+  selected <- setdiff(settings$statistics, c("frequency", "shapiro"))
   selected_statistics <- data.frame(Statistic = selected, Value = available[selected])
   outputs <- list(statistics = selected_statistics)
+  if ("shapiro" %in% settings$statistics) outputs$shapiro <- assumption_shapiro(x)
   if ("frequency" %in% settings$statistics) {
     values <- sort(unique(x))
     counts <- vapply(values, function(value) sum(x == value), integer(1))
@@ -45,4 +46,10 @@ if ("histogram" %in% settings$visualizations && length(plot_series)) {
 }
 if ("boxplot" %in% settings$visualizations && length(plot_series)) {
   graphics::boxplot(plot_series, horizontal = TRUE, las = 1, xlab = "Value")
+}
+if ("qq" %in% settings$visualizations) {
+  for (label in names(plot_series)) if (length(plot_series[[label]]) >= 3 && stats::sd(plot_series[[label]]) > 0) {
+    plot_regression_qq(plot_series[[label]], "z")
+    graphics::title(label)
+  }
 }

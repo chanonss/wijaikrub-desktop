@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Assumption checks
+- t-tests, one-way ANOVA and RCBD: optional Shapiro-Wilk test and Q-Q plot, plus Levene's test (median-centred) for the independent t-test and one-way ANOVA. Checked values: the variable itself (one sample), the differences (paired) or the model residuals.
+- Descriptive statistics: optional Shapiro-Wilk test and Q-Q plot, per variable or per category.
+- The note names a nonparametric alternative when normality is rejected, and says when the data are too few (below 20), many (300 or more) or over the 5,000 limit of Shapiro-Wilk.
+- Included in Word, PDF, R script, project files and templates. `tests/assumptions.R` checks the numbers against plain R.
+- Fixed: Levene's test in the two-way and factorial ANOVA always gave p < 0.001 when every combination had exactly two replicates, so the report wrongly warned about the assumptions. It now needs at least three replicates in every combination and says so otherwise.
+- Fixed: opening a project or template of descriptive statistics restored the default statistics instead of the saved ones.
+
 ### Penalty analysis (JAR)
 - 5-point JAR scales: choose "5 ระดับ" and codes 1–2 / 3 / 4–5 are collapsed to too little / just right / too much. 3 points stays the default.
 - Optional exact sign test of "too little" against "too much" within each product, showing which way to adjust.

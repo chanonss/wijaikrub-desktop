@@ -40,7 +40,8 @@ DESCRIPTIVE_STAT_LABELS <- c(
   min = "ค่าต่ำสุด",
   max = "ค่าสูงสุด",
   skewness = "ความเบ้",
-  kurtosis = "ความโด่งส่วนเกิน"
+  kurtosis = "ความโด่งส่วนเกิน",
+  shapiro = "Shapiro-Wilk"
 )
 
 METHODOLOGY <- c(
@@ -460,7 +461,7 @@ format_raw_report <- function(result, method, caption = "") {
   }, "")
   paste(c("WijaiKrub — ผลลัพธ์จาก R", paste0("Method: ", METHOD_LABELS[[method]]),
     if (nzchar(caption)) paste0("Report: ", caption),
-    "Original R results plus descriptive summaries; no additional hypothesis tests are run.",
+    "Original R results plus descriptive summaries; no hypothesis tests beyond the ones shown are run.",
     if (!is.null(result$diagnostics)) result$diagnostics, sections), collapse = "\n\n")
 }
 
@@ -476,7 +477,7 @@ descriptive_analysis <- function(data, layout, statistics, variables = NULL,
   if (length(invalid_statistics)) {
     stop("ไม่รู้จักสถิติที่เลือก: ", paste(invalid_statistics, collapse = ", "), call. = FALSE)
   }
-  invalid_visualizations <- setdiff(visualizations, c("histogram", "boxplot"))
+  invalid_visualizations <- setdiff(visualizations, c("histogram", "boxplot", "qq"))
   if (length(invalid_visualizations)) {
     stop("ไม่รู้จักแผนภาพที่เลือก", call. = FALSE)
   }
@@ -511,13 +512,20 @@ descriptive_analysis <- function(data, layout, statistics, variables = NULL,
       format_stat(value, if (statistic %in% c("mean", "sd")) statistic else "other")
   }
 
-  summary_statistics <- setdiff(statistics, "frequency")
+  summary_statistics <- setdiff(statistics, c("frequency", "shapiro"))
   for (statistic in summary_statistics) {
     report[[DESCRIPTIVE_STAT_LABELS[[statistic]]]] <- vapply(
       seq_along(series),
       function(index) calculate(series[[index]], statistic),
       if (identical(statistic, "n")) integer(1) else character(1)
     )
+  }
+
+  normality <- if ("shapiro" %in% statistics) lapply(series, assumption_shapiro)
+  if (!is.null(normality)) {
+    tested <- function(r, value) if (is.na(r$p)) "\u2013" else value
+    report[["Shapiro-Wilk W"]] <- vapply(normality, function(r) tested(r, format_effect(r$statistic)), "")
+    report[["p-value (ปกติ)"]] <- vapply(normality, function(r) tested(r, format_p(r$p)), "")
   }
 
   frequency_table <- NULL
@@ -541,7 +549,7 @@ descriptive_analysis <- function(data, layout, statistics, variables = NULL,
     frequency_table <- if (length(frequency_rows)) do.call(rbind, frequency_rows) else NULL
   }
 
-  if (!length(summary_statistics) && !is.null(frequency_table)) {
+  if (!length(summary_statistics) && is.null(normality) && !is.null(frequency_table)) {
     report <- frequency_table
     frequency_table <- NULL
   }
@@ -553,6 +561,18 @@ descriptive_analysis <- function(data, layout, statistics, variables = NULL,
       "; ร้อยละในตารางแจกแจงความถี่คำนวณภายในแต่ละตัวแปรหรือหมวดหมู่"
     )
   }
+  if (!is.null(normality)) {
+    p <- vapply(normality, `[[`, 0, "p"); n <- vapply(normality, `[[`, 0L, "n")
+    problems <- Filter(function(r) !is.na(r$problem), normality)
+    note <- paste(c(note, "Shapiro-Wilk: p ≤ 0.05 หมายถึง ข้อมูลผิดจากการแจกแจงปกติ",
+      if (any(p > HET_ANALYTICS_ALPHA & n < ASSUMPTION_SMALL, na.rm = TRUE)) paste0("เมื่อข้อมูลไม่ถึง ", ASSUMPTION_SMALL,
+        " ค่า การทดสอบจับความผิดปกติได้ยาก p > 0.05 จึงไม่ได้ยืนยันว่าปกติ ควรดู Q-Q plot ประกอบ"),
+      if (any(p <= HET_ANALYTICS_ALPHA & n >= ASSUMPTION_LARGE, na.rm = TRUE)) paste0("เมื่อข้อมูลมาก (ตั้งแต่ ", ASSUMPTION_LARGE,
+        " ค่า) ความต่างเพียงเล็กน้อยก็มีนัยสำคัญได้ ควรตัดสินจาก Q-Q plot"),
+      if (length(problems)) paste0("ไม่ได้ทดสอบ Shapiro-Wilk: ", paste0(names(problems), " (",
+        vapply(problems, function(r) assumption_problem(r$problem), ""), ")", collapse = ", "))), collapse = "\n")
+  }
+  if ("qq" %in% visualizations) note <- paste(c(note, assumption_qq_note(series)), collapse = "\n")
 
   list(
     table = report,
@@ -565,6 +585,8 @@ descriptive_analysis <- function(data, layout, statistics, variables = NULL,
       counts <- vapply(values, function(value) sum(x == value), integer(1))
       outputs <- list()
       if (nrow(selected)) outputs[["Selected descriptive statistics"]] <- selected
+      if (!is.null(normality)) outputs[["Shapiro-Wilk"]] <- data.frame(n = normality[[label]]$n,
+        statistic = normality[[label]]$statistic, p_value = normality[[label]]$p)
       if ("frequency" %in% statistics) outputs[["Frequency distribution"]] <- data.frame(
         Value = values, Frequency = counts, Percent = 100 * counts / length(x))
       raw_section(label, c(paste0("Layout: ", layout),
@@ -579,6 +601,7 @@ descriptive_analysis <- function(data, layout, statistics, variables = NULL,
     methodology = unname(METHODOLOGY[["descriptive"]]),
     diagnostics = paste0("รูปแบบข้อมูล: ", prepared$layout_label),
     plot_series = series,
+    report_plots = if ("qq" %in% visualizations) assumption_qq_plots(series, "ค่ามาตรฐาน (z)"),
     visualizations = unique(visualizations)
   )
 }
@@ -684,7 +707,7 @@ frequency_analysis <- function(data, variables, quantitative = character()) {
   )
 }
 
-one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE) {
+one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE, shapiro = FALSE, qq_plot = FALSE) {
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_numeric(data, outcomes)
 
@@ -737,17 +760,17 @@ one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided
     )
   }
 
-  list(
+  add_assumptions(list(
     table = result,
     raw_sections = raw_sections,
     note = paste(c(note_one_sample(significant), if (isTRUE(cohen_d) && isTRUE(d_label)) COHENS_D_NOTE), collapse = "\n"),
     methodology = unname(METHODOLOGY[["one_sample"]]),
     diagnostics = diagnostics
-  )
+  ), data, "one_sample", list(outcomes = outcomes), shapiro = shapiro, qq_plot = qq_plot)
 }
 
 independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
-                                 alternative = "two.sided", cohen_d = FALSE, d_label = TRUE) {
+                                 alternative = "two.sided", cohen_d = FALSE, d_label = TRUE, shapiro = FALSE, levene = FALSE, qq_plot = FALSE) {
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_columns(data, group)
   assert_numeric(data, outcomes)
@@ -828,7 +851,7 @@ independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
   }
 
   if (length(outcomes) == 1) names(report)[2] <- "ค่าเฉลี่ย (x̄)"
-  list(
+  add_assumptions(list(
     table = report,
     tables = list(list(title = "ค่าเฉลี่ยแต่ละกลุ่ม", data = report),
       list(title = if (isTRUE(cohen_d)) "ค่าสถิติ t และขนาดอิทธิพล" else "ค่าสถิติ t", data = do.call(rbind, statistics))),
@@ -837,10 +860,10 @@ independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
     raw_sections = raw_sections,
     methodology = unname(METHODOLOGY[["independent"]]),
     diagnostics = paste0("จำนวนข้อมูลที่ใช้ — ", paste(usage_notes, collapse = "; "))
-  )
+  ), data, "independent", list(group = group, outcomes = outcomes, var_equal = var_equal), shapiro = shapiro, levene = levene, qq_plot = qq_plot)
 }
 
-paired_analysis <- function(data, first, second, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE) {
+paired_analysis <- function(data, first, second, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE, shapiro = FALSE, qq_plot = FALSE) {
   if (identical(first, second)) stop("กรุณาเลือกตัวแปรคู่ที่แตกต่างกัน", call. = FALSE)
   assert_numeric(data, c(first, second))
   complete <- stats::complete.cases(data[[first]], data[[second]])
@@ -879,7 +902,7 @@ paired_analysis <- function(data, first, second, alternative = "two.sided", cohe
   )
 
   d <- cohens_d(x - y)
-  list(
+  add_assumptions(list(
     table = report,
     tables = if (isTRUE(cohen_d)) list(list(title = "ค่าเฉลี่ยแต่ละครั้ง", data = report),
       list(title = "ค่าสถิติ t และขนาดอิทธิพล", data = stats::setNames(
@@ -899,7 +922,7 @@ paired_analysis <- function(data, first, second, alternative = "two.sided", cohe
       if (sum(!complete) > 0) paste0(" (ตัดคู่ที่มีค่าสูญหาย ", sum(!complete), " คู่)"),
       "; p-value = ", format_p(test$p.value)
     )
-  )
+  ), data, "paired", list(first = first, second = second), shapiro = shapiro, qq_plot = qq_plot)
 }
 
 anova_term_p <- function(model, term) {
@@ -1242,7 +1265,7 @@ anova_report_tables <- function(outcomes, fits, posthoc = "none", report_table =
 
 anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
                            require_sig = TRUE, posthoc_cld = TRUE, posthoc_desc = TRUE,
-                           posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
+                           posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE, shapiro = FALSE, levene = FALSE, qq_plot = FALSE) {
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_columns(data, treatment)
   assert_numeric(data, outcomes)
@@ -1271,7 +1294,7 @@ anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
   final_letter <- last_posthoc_letter(fits)
   data_notes <- anova_data_notes(outcomes, fits)
 
-  list(
+  add_assumptions(list(
     table = report,
     tables = anova_report_tables(outcomes, fits, posthoc = posthoc, report_table = report_table),
     note = paste(c(anova_note(posthoc, significant, final_letter, posthoc_cld = posthoc_cld, posthoc_matrix = posthoc_matrix,
@@ -1283,12 +1306,12 @@ anova_analysis <- function(data, treatment, outcomes, posthoc = "DMRT",
       else "ไม่ได้เลือกวิธีเปรียบเทียบค่าเฉลี่ย (post hoc)",
       if (length(data_notes)) paste0("; ", paste(data_notes, collapse = "; "))
     )
-  )
+  ), data, "anova", list(treatment = treatment, outcomes = outcomes), shapiro = shapiro, levene = levene, qq_plot = qq_plot)
 }
 
 rcbd_analysis <- function(data, treatment, block, outcomes, posthoc = "DMRT",
                           require_sig = TRUE, posthoc_cld = TRUE, posthoc_desc = TRUE,
-                          posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE) {
+                          posthoc_matrix = FALSE, posthoc_pval = TRUE, report_table = FALSE, eta = FALSE, partial_eta = FALSE, omega = FALSE, shapiro = FALSE, qq_plot = FALSE) {
   if (identical(treatment, block)) stop("ตัวแปรต้นและตัวแปรบล็อกต้องแตกต่างกัน", call. = FALSE)
   if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
   assert_columns(data, c(treatment, block))
@@ -1312,7 +1335,7 @@ rcbd_analysis <- function(data, treatment, block, outcomes, posthoc = "DMRT",
   final_letter <- last_posthoc_letter(fits)
   data_notes <- anova_data_notes(outcomes, fits)
 
-  list(
+  add_assumptions(list(
     table = report,
     tables = anova_report_tables(outcomes, fits, posthoc = posthoc, report_table = report_table),
     note = paste(c(anova_note(posthoc, significant, final_letter, posthoc_cld = posthoc_cld, posthoc_matrix = posthoc_matrix,
@@ -1324,7 +1347,7 @@ rcbd_analysis <- function(data, treatment, block, outcomes, posthoc = "DMRT",
       else "ไม่ได้เลือกวิธีเปรียบเทียบค่าเฉลี่ย (post hoc)",
       if (length(data_notes)) paste0("; ", paste(data_notes, collapse = "; "))
     )
-  )
+  ), data, "rcbd", list(treatment = treatment, block = block, outcomes = outcomes), shapiro = shapiro, qq_plot = qq_plot)
 }
 
 write_docx_report <- function(result, caption, file) {

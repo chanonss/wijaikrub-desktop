@@ -248,7 +248,8 @@ factorial_compute <- function(data, outcomes, factors, interactions, block = NUL
     shapiro <- if (length(fit$residuals) >= 3L && length(fit$residuals) <= 5000L)
       stats::shapiro.test(fit$residuals)$p.value else NA_real_
     deviation <- abs(frame$.response - stats::ave(frame$.response, cell, FUN = stats::median))
-    levene <- if (any(table(cell) > 1L) && length(unique(cell)) < length(cell) && stats::sd(deviation) > 0)
+    # Two values are always equally far from their median: Levene needs at least three in every combination.
+    levene <- if (min(table(cell)) >= 3L && stats::sd(deviation) > 0)
       suppressWarnings(stats::anova(stats::lm(deviation ~ cell))[["Pr(>F)"]][1]) else NA_real_
     tolerance <- 1e-8 * max(1e-300, stats::sd(frame$.response))
     explored <- if (isTRUE(simple)) Filter(function(m) length(m$term) > 1L &&
@@ -474,7 +475,7 @@ factorial_analysis <- function(data, outcomes, factors, interactions = NULL, blo
     r <- computed[[outcome]]
     p <- r$assumptions$p_value
     shown <- vapply(p, function(v) if (is.na(v)) "NA" else format_p(v), "")
-    c(paste0(outcome, ": Shapiro-Wilk p = ", shown[1], "; Levene p = ", shown[2],
+    c(paste0(outcome, ": Shapiro-Wilk p = ", shown[1], "; ", levene_text(shown[2], r$series),
         if (any(p < 0.05, na.rm = TRUE)) " (ข้อตกลงเบื้องต้นอาจไม่เป็นไปตามเกณฑ์)"),
       if (!r$balanced) paste0(outcome, ": จำนวนซ้ำในแต่ละชุดไม่เท่ากัน"),
       if (r$excluded > 0L) paste0(outcome, ": ตัดแถวที่มีค่าสูญหาย ", r$excluded, " แถว"))
