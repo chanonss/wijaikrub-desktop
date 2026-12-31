@@ -9,7 +9,7 @@
     <AssemblyName>WijaiKrub</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>..\assets\app-icon\WijaiKrub.ico</ApplicationIcon>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Product>WijaiKrub</Product>
     <Company>KrubOffice</Company>
     <Description>WijaiKrub (วิจัยครับ) — Statistical Analysis for Research</Description>

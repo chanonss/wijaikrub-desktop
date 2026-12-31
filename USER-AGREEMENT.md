@@ -1,7 +1,7 @@
 # ข้อตกลงการใช้งานโปรแกรม WijaiKrub (วิจัยครับ)
 # WijaiKrub User Agreement & Terms of Use
 
-**เวอร์ชันเอกสาร:** 0.1.1 · **สัญญาอนุญาต:** GNU General Public License v3.0 (GPL-3.0)  
+**เวอร์ชันเอกสาร:** 0.1.2 · **สัญญาอนุญาต:** GNU General Public License v3.0 (GPL-3.0)  
 **ซอร์สโค้ดเปิดเผยสาธารณะ:** https://github.com/chanonss/wijaikrub-desktop
 
 ---
