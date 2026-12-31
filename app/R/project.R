@@ -14,11 +14,11 @@ project_input_ids <- function(method) {
   switch(method,
     frequency = c(variables = "frequency_vars", quantitative = "frequency_quantitative"),
     one_sample = c(outcomes = "outcomes", mu = "mu", alternative = "alternative",
-      cohen_d = "es_d", d_label = "es_d_label"),
+      cohen_d = "es_d", d_label = "es_d_label", shapiro = "as_shapiro", qq_plot = "as_qq"),
     independent = c(group = "group", outcomes = "outcomes", var_equal = "var_equal", alternative = "alternative",
-      cohen_d = "es_d", d_label = "es_d_label"),
+      cohen_d = "es_d", d_label = "es_d_label", shapiro = "as_shapiro", levene = "as_levene", qq_plot = "as_qq"),
     paired = c(first = "paired_first", second = "paired_second", alternative = "alternative",
-      cohen_d = "es_d", d_label = "es_d_label"),
+      cohen_d = "es_d", d_label = "es_d_label", shapiro = "as_shapiro", qq_plot = "as_qq"),
     descriptive = c(layout = "descriptive_layout", statistics = "descriptive_statistics",
       variables = "descriptive_variables", category = "descriptive_category",
       observed_value = "descriptive_value", visualizations = "descriptive_visualizations"),
@@ -26,12 +26,14 @@ project_input_ids <- function(method) {
       require_sig = "anova_require_sig", posthoc_cld = "anova_posthoc_cld",
       posthoc_desc = "anova_posthoc_desc", posthoc_matrix = "anova_posthoc_matrix",
       posthoc_pval = "anova_posthoc_pval", report_table = "anova_report_table",
-      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
+      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega",
+      shapiro = "as_shapiro", levene = "as_levene", qq_plot = "as_qq"),
     rcbd = c(treatment = "treatment", block = "block", outcomes = "outcomes", posthoc = "posthoc",
       require_sig = "anova_require_sig", posthoc_cld = "anova_posthoc_cld",
       posthoc_desc = "anova_posthoc_desc", posthoc_matrix = "anova_posthoc_matrix",
       posthoc_pval = "anova_posthoc_pval", report_table = "anova_report_table",
-      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
+      eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega",
+      shapiro = "as_shapiro", qq_plot = "as_qq"),
     twoway = c(outcomes = "outcomes", factor_a = "twoway_a", factor_b = "twoway_b", block = "twoway_block",
       posthoc = "posthoc", report_table = "anova_report_table",
       eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
@@ -126,7 +128,7 @@ project_parameter_labels <- function() c(
   percent_total = "ร้อยละของทั้งหมด", bar = "แผนภูมิแท่ง", median = "มัธยฐานและ IQR", mean_rank = "อันดับเฉลี่ย",
   effect = "ขนาดอิทธิพล", boxplot = "แผนภาพกล่อง", pairs = "ตารางเปรียบเทียบรายคู่", letters = "ตารางกลุ่มอักษร",
   outcome = "ตัวแปรตาม", covariates = "ตัวแปรต้นที่เป็นตัวเลข", fit = "R, R² และ R² ปรับแล้ว", f_test = "ผลทดสอบ F ของแบบจำลอง",
-  beta = "สัมประสิทธิ์มาตรฐาน (β)", equation = "สมการถดถอย", vif = "VIF", shapiro = "Shapiro-Wilk ของค่าคลาดเคลื่อน",
+  beta = "สัมประสิทธิ์มาตรฐาน (β)", equation = "สมการถดถอย", vif = "VIF", shapiro = "Shapiro-Wilk", levene = "Levene",
   scale = "สเกล JAR (ระดับ)", basis = "คำนวณ Mean drop จาก", direction = "เทียบน้อยไปกับมากไป (Sign test)",
   between = "เทียบสัดส่วนพอดีระหว่างผลิตภัณฑ์ (Cochran's Q)", pairwise = "เทียบรายคู่ (McNemar)",
   durbin = "Durbin-Watson", residual_plot = "Residual plot", qq_plot = "Q-Q plot")
@@ -156,6 +158,18 @@ project_inputs <- function(method, parameters, plot_size = NULL) {
   for (name in names(ids)) {
     value <- parameters[[name]]
     if (!is.null(value) && length(value)) inputs[[ids[[name]]]] <- unname(value)
+  }
+  # Files saved before 0.1.2 have no assumption checks: none were made.
+  checks <- intersect(ids, c("as_shapiro", "as_levene", "as_qq"))
+  for (id in setdiff(checks, names(inputs))) inputs[[id]] <- FALSE
+  if (identical(method, "descriptive")) {
+    # The statistics are four groups of boxes on the page; "" unticks a whole group.
+    chosen <- unlist(parameters$statistics)
+    inputs$descriptive_statistics <- NULL
+    groups <- list(desc_stat_sample = c("n", "frequency"), desc_stat_center = c("mean", "median"),
+      desc_stat_disp = c("sd", "iqr", "min", "max"), desc_stat_dist = c("skewness", "kurtosis", "shapiro"))
+    for (id in names(groups)) inputs[[id]] <- if (any(groups[[id]] %in% chosen)) intersect(groups[[id]], chosen) else ""
+    if (!length(parameters$visualizations)) inputs$descriptive_visualizations <- ""
   }
   if (identical(method, "penalty")) {
     # Files saved before 0.1.2 have none of these: they used 3 points, pooled products and no extra tests.

@@ -4,11 +4,14 @@ analysis_parameters <- function(method, input) {
   switch(method,
     frequency = list(variables = input$frequency_vars, quantitative = input$frequency_quantitative),
     one_sample = list(outcomes = input$outcomes, mu = input$mu, alternative = input$alternative,
-      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE)),
+      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE),
+      shapiro = isTRUE(input$as_shapiro), qq_plot = isTRUE(input$as_qq)),
     independent = list(group = input$group, outcomes = input$outcomes, var_equal = input$var_equal, alternative = input$alternative,
-      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE)),
+      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE),
+      shapiro = isTRUE(input$as_shapiro), levene = isTRUE(input$as_levene), qq_plot = isTRUE(input$as_qq)),
     paired = list(first = input$paired_first, second = input$paired_second, alternative = input$alternative,
-      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE)),
+      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE),
+      shapiro = isTRUE(input$as_shapiro), qq_plot = isTRUE(input$as_qq)),
     descriptive = list(layout = input$descriptive_layout,
       statistics = unique(c(input$desc_stat_sample, input$desc_stat_center, input$desc_stat_disp, input$desc_stat_dist, input$descriptive_statistics)),
       variables = input$descriptive_variables, category = input$descriptive_category,
@@ -52,7 +55,8 @@ analysis_parameters <- function(method, input) {
       posthoc_matrix = isTRUE(input$anova_posthoc_matrix),
       posthoc_pval = if (is.null(input$anova_posthoc_pval)) TRUE else isTRUE(input$anova_posthoc_pval),
       report_table = isTRUE(input$anova_report_table),
-      eta = isTRUE(input$es_eta), partial_eta = isTRUE(input$es_partial_eta), omega = isTRUE(input$es_omega)),
+      eta = isTRUE(input$es_eta), partial_eta = isTRUE(input$es_partial_eta), omega = isTRUE(input$es_omega),
+      shapiro = isTRUE(input$as_shapiro), levene = isTRUE(input$as_levene), qq_plot = isTRUE(input$as_qq)),
     rcbd = list(treatment = input$treatment, block = input$block, outcomes = input$outcomes, posthoc = input$posthoc,
       require_sig = isTRUE(input$anova_require_sig),
       posthoc_cld = isTRUE(input$anova_posthoc_cld),
@@ -60,7 +64,8 @@ analysis_parameters <- function(method, input) {
       posthoc_matrix = isTRUE(input$anova_posthoc_matrix),
       posthoc_pval = if (is.null(input$anova_posthoc_pval)) TRUE else isTRUE(input$anova_posthoc_pval),
       report_table = isTRUE(input$anova_report_table),
-      eta = isTRUE(input$es_eta), partial_eta = isTRUE(input$es_partial_eta), omega = isTRUE(input$es_omega)),
+      eta = isTRUE(input$es_eta), partial_eta = isTRUE(input$es_partial_eta), omega = isTRUE(input$es_omega),
+      shapiro = isTRUE(input$as_shapiro), qq_plot = isTRUE(input$as_qq)),
     correlation = list(
       variables = input$corr_variables,
       pearson = if (is.null(input$corr_pearson)) TRUE else isTRUE(input$corr_pearson),
@@ -343,6 +348,9 @@ embedded_functions <- function(names) unlist(lapply(names, function(name)
   c(paste0(name, " <- ", restore_printed(paste(deparse(get(name, mode = "function")), collapse = "\n"))), "")))
 # TRUE when an effect size was ticked for a t-test or an ANOVA.
 recipe_effects <- function(parameters) any(vapply(parameters[intersect(names(parameters), c("cohen_d", "eta", "partial_eta", "omega"))], isTRUE, NA))
+# TRUE when an assumption check was ticked for a t-test, a one-way ANOVA or an RCBD.
+recipe_assumptions <- function(method, parameters) method %in% c("one_sample", "independent", "paired", "anova", "rcbd") &&
+  any(vapply(parameters[intersect(names(parameters), c("shapiro", "levene", "qq_plot"))], isTRUE, NA))
 analysis_recipe <- function(method, parameters, caption, data) {
   columns <- recipe_columns(method, parameters)
   packages <- switch(method, frequency = "epiDisplay", anova = "agricolae", rcbd = "agricolae",
@@ -388,9 +396,14 @@ analysis_recipe <- function(method, parameters, caption, data) {
     if (method %in% c("mann_whitney", "wilcoxon", "kruskal", "friedman")) embedded_functions(NONPARAMETRIC_RECIPE_FUNCTIONS),
     if (method == "regression") embedded_functions(REGRESSION_RECIPE_FUNCTIONS),
     if (recipe_effects(parameters)) embedded_functions(EFFECT_RECIPE_FUNCTIONS),
+    if (recipe_assumptions(method, parameters)) embedded_functions(ASSUMPTION_RECIPE_FUNCTIONS),
+    if (method == "descriptive" && "shapiro" %in% parameters$statistics) embedded_functions("assumption_shapiro"),
+    if ((recipe_assumptions(method, parameters) && isTRUE(parameters$qq_plot)) ||
+      (method == "descriptive" && "qq" %in% parameters$visualizations)) embedded_functions("plot_regression_qq"),
     if (method %in% PLOT_METHODS) readLines(file.path("R", "plots.R"), encoding = "UTF-8", warn = FALSE),
     template(if (method == "rcbd") "anova" else if (method %in% PLOT_METHODS) "plot" else method),
     if (recipe_effects(parameters)) template(if ("cohen_d" %in% names(parameters)) "effect_t" else "effect_anova"),
+    if (recipe_assumptions(method, parameters)) template("assumptions"),
     "", "# 4. Full-precision numerical results and descriptive summaries.",
     "result <- list(analyses = analyses, summaries = summaries, usage = usage)",
     "for (label in names(analyses)) {",

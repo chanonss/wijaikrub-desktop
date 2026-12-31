@@ -409,6 +409,12 @@ cohens_d_control <- function() option_box("ขนาดอิทธิพล (Ef
     checkboxInput("es_d", "Cohen's d", FALSE),
     conditionalPanel(condition = "input.es_d", div(class = "krub-sub-opts-nested",
       checkboxInput("es_d_label", "แสดงความหมาย (เล็ก / ปานกลาง / ใหญ่)", TRUE)))))
+# Off by default, like the effect sizes: a report changes only when the user asks for it.
+assumption_control <- function(levene = FALSE) option_box("ตรวจข้อตกลงเบื้องต้น (Assumption checks)",
+  div(class = "krub-circle-group",
+    checkboxInput("as_shapiro", "การแจกแจงปกติ (Shapiro-Wilk)", FALSE),
+    if (levene) checkboxInput("as_levene", "ความแปรปรวนเท่ากัน (Levene)", FALSE),
+    checkboxInput("as_qq", "Q-Q plot", FALSE)))
 nonparametric_control <- function(effect, posthoc_id = NULL, choices = NULL) tagList(
   if (!is.null(posthoc_id)) option_box("การเปรียบเทียบรายคู่ (Post Hoc)",
     div(class = "krub-subgrid",

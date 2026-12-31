@@ -62,12 +62,12 @@ plot_regression_residuals <- function(fitted, residuals) {
   graphics::abline(h = 0, lty = 2, col = "#C2410C")
   invisible(NULL)
 }
-plot_regression_qq <- function(residuals) {
+plot_regression_qq <- function(residuals, ylab = "Standardized residual") {
   old <- graphics::par(mar = c(4.4, 4.6, 1, 1), mgp = c(2.9, 0.7, 0))
   on.exit(graphics::par(old), add = TRUE)
   standardised <- (residuals - mean(residuals)) / stats::sd(residuals)
   stats::qqnorm(standardised, main = "", pch = 19, cex = 0.8, col = "#5B21B6A6", bty = "l", las = 1, xlab = "ค่าตามการแจกแจงปกติ",
-    ylab = "Standardized residual", col.axis = "#1F2937", col.lab = "#1F2937")
+    ylab = ylab, col.axis = "#1F2937", col.lab = "#1F2937")
   graphics::abline(0, 1, lty = 2, col = "#C2410C")
   invisible(NULL)
 }

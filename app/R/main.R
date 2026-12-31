@@ -11,6 +11,7 @@ source_utf8(file.path("R", "pca.R"))
 source_utf8(file.path("R", "crosstab.R"))
 source_utf8(file.path("R", "nonparametric.R"))
 source_utf8(file.path("R", "regression.R"))
+source_utf8(file.path("R", "assumptions.R"))
 source_utf8(file.path("R", "plots.R"))
 source_utf8(file.path("R", "feed.R"))
 source_utf8(file.path("R", "project.R"))
@@ -925,6 +926,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
                 div(class = "krub-subgroup-title", "สมมติฐานทางเลือก"),
                 radioButtons("alternative", NULL,
                   c("สองทาง (≠)" = "two.sided", "มากกว่า (>)" = "greater", "น้อยกว่า (<)" = "less")))))),
+        assumption_control(),
         cohens_d_control()),
       independent = tagList(numeric_hint,
         variable_picker(data,
@@ -941,6 +943,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
                 div(class = "krub-subgroup-title", "สมมติฐานทางเลือก"),
                 radioButtons("alternative", NULL,
                   c("กลุ่ม 1 ≠ กลุ่ม 2" = "two.sided", "กลุ่ม 1 > กลุ่ม 2" = "greater", "กลุ่ม 1 < กลุ่ม 2" = "less")))))),
+        assumption_control(levene = TRUE),
         cohens_d_control()),
       paired = tagList(numeric_hint,
         variable_picker(data,
@@ -951,17 +954,20 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
           div(class = "krub-opt-body",
             radioButtons("alternative", NULL,
               c("ครั้งที่ 1 ≠ ครั้งที่ 2" = "two.sided", "ครั้งที่ 1 > ครั้งที่ 2" = "greater", "ครั้งที่ 1 < ครั้งที่ 2" = "less")))),
+        assumption_control(),
         cohens_d_control()),
       anova = tagList(numeric_hint,
         variable_picker(data,
           variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
           variable_target("treatment", "ตัวแปรต้น", columns)),
+        assumption_control(levene = TRUE),
         posthoc_control()),
       rcbd = tagList(numeric_hint,
         variable_picker(data,
           variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
           variable_target("treatment", "ตัวแปรต้น", columns),
           variable_target("block", "ตัวแปรบล็อก", columns)),
+        assumption_control(),
         posthoc_control()),
       twoway = tagList(numeric_hint,
         variable_picker(data,
@@ -1066,13 +1072,14 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
               div(class = "krub-subgroup",
                 div(class = "krub-subgroup-title", "การแจกแจง (Distribution)"),
                 checkboxGroupInput("desc_stat_dist", NULL,
-                  choices = c("ความเบ้ (Skewness)" = "skewness", "ความโด่งส่วนเกิน (Kurtosis)" = "kurtosis"),
+                  choices = c("ความเบ้ (Skewness)" = "skewness", "ความโด่งส่วนเกิน (Kurtosis)" = "kurtosis",
+                    "การแจกแจงปกติ (Shapiro-Wilk)" = "shapiro"),
                   selected = character()))))),
         tags$details(class = "krub-opt-box",
           tags$summary("แผนภาพ (Plots)"),
           div(class = "krub-opt-body krub-circle-group",
             checkboxGroupInput("descriptive_visualizations", NULL,
-              choices = c("ฮิสโตแกรม (Histogram)" = "histogram", "แผนภาพกล่อง (Boxplot)" = "boxplot"),
+              choices = c("ฮิสโตแกรม (Histogram)" = "histogram", "แผนภาพกล่อง (Boxplot)" = "boxplot", "Q-Q plot" = "qq"),
               selected = c("histogram", "boxplot"), inline = TRUE)))),
       correlation = tagList(numeric_hint,
         variable_picker(data,
