@@ -65,12 +65,12 @@ plot_kinds <- list(
   plot_line = list(line_mode = "aggregated", line_x = "สูตร", line_y = "ความชอบ α", line_group = "ช่วงเวลา"))
 cases <- c(list(
   frequency = list(variables = c("สูตร", "ข้อ ③"), quantitative = "ข้อ ③"),
-  one_sample = list(outcomes = c("คะแนนรวม", "ความชอบ α"), mu = 5, cohen_d = TRUE),
-  independent = list(group = "ช่วงเวลา", outcomes = c("คะแนนรวม", "ความชอบ α"), var_equal = FALSE, cohen_d = TRUE),
-  paired = list(first = "คะแนนรวม", second = "ความชอบ α", cohen_d = TRUE),
-  descriptive = list(layout = "wide", statistics = names(DESCRIPTIVE_STAT_LABELS), variables = c("คะแนนรวม", "ความชอบ α")),
-  anova = list(treatment = "สูตร", outcomes = c("คะแนนรวม", "ความชอบ α"), posthoc = "DMRT", posthoc_cld = TRUE, posthoc_matrix = TRUE, report_table = TRUE, eta = TRUE, omega = TRUE),
-  rcbd = list(treatment = "สูตร", block = "ผู้ชิม", outcomes = c("คะแนนรวม", "ความชอบ α"), posthoc = "LSD", posthoc_cld = TRUE, posthoc_matrix = TRUE),
+  one_sample = list(outcomes = c("คะแนนรวม", "ความชอบ α"), mu = 5, cohen_d = TRUE, shapiro = TRUE, qq_plot = TRUE),
+  independent = list(group = "ช่วงเวลา", outcomes = c("คะแนนรวม", "ความชอบ α"), var_equal = FALSE, cohen_d = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE),
+  paired = list(first = "คะแนนรวม", second = "ความชอบ α", cohen_d = TRUE, shapiro = TRUE, qq_plot = TRUE),
+  descriptive = list(layout = "wide", statistics = names(DESCRIPTIVE_STAT_LABELS), variables = c("คะแนนรวม", "ความชอบ α"), visualizations = c("histogram", "qq")),
+  anova = list(treatment = "สูตร", outcomes = c("คะแนนรวม", "ความชอบ α"), posthoc = "DMRT", posthoc_cld = TRUE, posthoc_matrix = TRUE, report_table = TRUE, eta = TRUE, omega = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE),
+  rcbd = list(treatment = "สูตร", block = "ผู้ชิม", outcomes = c("คะแนนรวม", "ความชอบ α"), posthoc = "LSD", posthoc_cld = TRUE, posthoc_matrix = TRUE, shapiro = TRUE, qq_plot = TRUE),
   twoway = list(outcomes = "ความชอบ α", factor_a = "สูตร", factor_b = "ช่วงเวลา", posthoc = "DMRT", report_table = TRUE, partial_eta = TRUE),
   factorial = list(outcomes = "ความชอบ α", factors = c("สูตร", "ช่วงเวลา"), interactions = "สูตร × ช่วงเวลา", posthoc = "DMRT", require_sig = FALSE, posthoc_cld = TRUE, posthoc_desc = TRUE, posthoc_matrix = TRUE, report_table = TRUE, simple = TRUE, simple_sig = FALSE),
   correlation = list(variables = c("คะแนนรวม", "ความชอบ α", q), spearman = TRUE, kendall = TRUE, ci = TRUE, show_n = TRUE, flag = TRUE, plots = TRUE),

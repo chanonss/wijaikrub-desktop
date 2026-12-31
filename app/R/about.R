@@ -101,6 +101,7 @@ about_page_ui <- function() {
               tags$li("การทดสอบค่าที (One-sample, Independent-sample และ Paired-sample t-test)"),
               tags$li("การวิเคราะห์ความแปรปรวน One-way, RCBD, Two-way และ Factorial ANOVA ตั้งแต่ 2 ปัจจัยขึ้นไป (Type III SS)"),
               tags$li("การเปรียบเทียบค่าเฉลี่ยรายคู่ด้วย DMRT, LSD และ Tukey HSD"),
+              tags$li("ตรวจข้อตกลงเบื้องต้นของ t-test และ ANOVA (Shapiro-Wilk, Levene และ Q-Q plot)"),
               tags$li("ขนาดอิทธิพล (Cohen's d, η², η²p และ ω²)"),
               tags$li("สถิตินอนพาราเมตริก (Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis และ Friedman พร้อมเปรียบเทียบรายคู่)"),
               tags$li("ตารางไขว้และไคสแควร์ (Crosstabs, Pearson χ², Fisher's exact test, Phi และ Cramér's V)"),

@@ -113,7 +113,8 @@ twoway_compute <- function(data, outcomes, factor_a, factor_b, block = NULL, pos
     shapiro <- if (length(residuals) >= 3L && length(residuals) <= 5000L && stats::sd(residuals) > 0)
       stats::shapiro.test(residuals)$p.value else NA_real_
     deviation <- abs(frame$.response - stats::ave(frame$.response, frame$.cell, FUN = stats::median))
-    levene <- tryCatch({
+    # Two values are always equally far from their median: Levene needs at least three in every cell.
+    levene <- if (min(table(droplevels(as.factor(frame$.cell)))) < 3L) NA_real_ else tryCatch({
       table_l <- stats::anova(stats::lm(deviation ~ frame$.cell))
       table_l[["Pr(>F)"]][1]
     }, error = function(e) NA_real_)
@@ -223,7 +224,7 @@ twoway_analysis <- function(data, outcomes, factor_a, factor_b, block = NULL, po
   diag <- unlist(lapply(outcomes, function(outcome) {
     r <- computed[[outcome]]
     c(paste0(outcome, ": Shapiro-Wilk p = ", if (is.na(r$shapiro_p)) "NA" else format_p(r$shapiro_p),
-        "; Levene p = ", if (is.na(r$levene_p)) "NA" else format_p(r$levene_p),
+        "; ", levene_text(if (is.na(r$levene_p)) "NA" else format_p(r$levene_p), r$series),
         if ((is.finite(r$shapiro_p) && r$shapiro_p < 0.05) || (is.finite(r$levene_p) && r$levene_p < 0.05))
           " (ข้อตกลงเบื้องต้นอาจไม่เป็นไปตามเกณฑ์)" else ""),
       if (!r$balanced) paste0(outcome, ": จำนวนซ้ำในแต่ละชุดไม่เท่ากัน (ใช้ SS แบบ Type III)"),
