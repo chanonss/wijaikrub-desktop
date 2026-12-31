@@ -109,7 +109,7 @@ about_page_ui <- function() {
               tags$li("ความเชื่อมั่นของแบบวัด (Reliability: Cronbach's α, McDonald's ω, สถิติรายข้อ, ข้อกลับคะแนน และแผนภาพสหสัมพันธ์ระหว่างข้อ)"),
               tags$li("การวิเคราะห์องค์ประกอบหลัก (PCA: หมุนแกน 4 แบบ, parallel analysis, KMO, Bartlett's test, scree plot, biplot และบันทึกคะแนนองค์ประกอบ)"),
               tags$li("แท็บแผนภาพอิสระ (Bar Plot, Box Plot, Histogram, Scatter Plot, Line Plot) ส่งออก PNG 300 dpi และ PDF เวกเตอร์"),
-              tags$li("Penalty analysis จากข้อมูล Just-About-Right (JAR) พร้อมแผนภาพ mean drop และแผนภูมิแท่งซ้อน"),
+              tags$li("Penalty analysis จากข้อมูล Just-About-Right (JAR) สเกล 3 หรือ 5 ระดับ พร้อม Sign test, Cochran's Q, แผนภาพ mean drop และแผนภูมิแท่งซ้อน"),
               tags$li("ส่งออกรายงาน Word (.docx), PDF, ข้อมูล CSV, สคริปต์ R แบบทำงานอิสระ และไฟล์โครงการ (.wijai)")
             )
           ),

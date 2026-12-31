@@ -234,3 +234,6 @@ details.krub-opt-box.is-closing>summary::after{transform:none!important}
   .krub-capsule[data-ribbon-group="analyze"] .menu-trigger { font-size: 12px !important; padding: 0 5px !important; }
   .krub-capsule[data-ribbon-group="analyze"] .menu-trigger .krub-chevron { display: none !important; }
 }
+
+/* Penalty analysis: many short text columns; keep each row on one line and let the table scroll in its frame. */
+.method-penalty .report-html-table td { white-space: nowrap; }

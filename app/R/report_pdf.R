@@ -130,9 +130,11 @@ write_pdf_report <- function(result, caption, file, settings = character(), gene
     y <- y + 0.12
   }
   for (spec in tables) {
+    row_h <- body_size / 72 * 1.9
+    # Keep the title with its table: the table itself needs room for a header and three rows.
+    if (room() - (11 / 72 * 1.5 + 0.04) < row_h * 4.5) { page <- new_page(); y <- top }
     text_block(spec$title, 11, "bold", gap = 0.04)
     data <- spec$data
-    row_h <- body_size / 72 * 1.9
     remaining <- seq_len(nrow(data))
     while (length(remaining)) {
       capacity <- floor((room() - row_h * 1.5) / row_h)

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Penalty analysis (JAR)
+- 5-point JAR scales: choose "5 ระดับ" and codes 1–2 / 3 / 4–5 are collapsed to too little / just right / too much. 3 points stays the default.
+- Optional exact sign test of "too little" against "too much" within each product, showing which way to adjust.
+- Optional Cochran's Q test of the percentage of "just right" between products tasted by the same consumers, with exact McNemar pairwise tests (Holm). Consumers without an answer for every product are left out and counted in the report; small data sets and two products use the exact p-value.
+- Mean drop can be computed within each product (model 1) instead of from all products together.
+- Included in Word, PDF, R script, project files and templates. `tests/jar.R` checks the numbers against independent R functions.
+- PDF reports no longer leave a table title alone at the bottom of a page.
+
 ## 0.1.1
 
 ### Chi-square, nonparametric tests, linear regression and effect sizes

@@ -2,6 +2,7 @@
 source_utf8(file.path("R", "analysis.R"))
 source_utf8(file.path("R", "effect_size.R"))
 source_utf8(file.path("R", "penalty.R"))
+source_utf8(file.path("R", "jar_tests.R"))
 source_utf8(file.path("R", "twoway.R"))
 source_utf8(file.path("R", "factorial.R"))
 source_utf8(file.path("R", "correlation.R"))
@@ -987,12 +988,25 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
             p(class = "file-hint", "ทดสอบผลของปัจจัยหนึ่ง ทีละระดับของปัจจัยอื่นที่มีปฏิสัมพันธ์กัน · ถ้าต้องการตัวอักษร a, b, c ในแต่ละระดับ ให้เลือกวิธีเปรียบเทียบด้านล่างด้วย"))),
         posthoc_control()),
       penalty = tagList(
-        p(class = "file-hint", "ระบุคอลัมน์ให้ครบ: ความชอบโดยรวม (ตัวเลข) และคอลัมน์ JAR (1 = น้อยไป, 2 = JAR, 3 = มากไป)"),
+        p(class = "file-hint", "ระบุคอลัมน์ให้ครบ: ความชอบโดยรวม (ตัวเลข) และคอลัมน์ JAR ที่ใช้สเกล 3 หรือ 5 ระดับ"),
         variable_picker(data,
           variable_target("penalty_panelist", "คอลัมน์ผู้บริโภค (รหัสผู้ตอบ)", columns),
           variable_target("penalty_product", "คอลัมน์ผลิตภัณฑ์", columns),
           variable_target("penalty_overall", "คอลัมน์ความชอบโดยรวม (ตัวเลข)", numeric_columns),
           variable_target("penalty_jar", "คอลัมน์ JAR · หลายตัวได้", numeric_columns, multiple = TRUE)),
+        div(class = "krub-subgroup krub-circle-group",
+          div(class = "krub-subgroup-title", "สเกล JAR ในไฟล์"),
+          radioButtons("penalty_scale", NULL, c("3 ระดับ (1 น้อยไป · 2 พอดี · 3 มากไป)" = "3",
+            "5 ระดับ (1–2 น้อยไป · 3 พอดี · 4–5 มากไป)" = "5"), selected = "3")),
+        tags$details(class = "krub-opt-box",
+          tags$summary("การทดสอบเพิ่มเติม (Additional Tests)"),
+          div(class = "krub-opt-body krub-circle-group",
+            checkboxInput("penalty_direction", "ควรปรับไปทางไหน: เทียบ “น้อยไป” กับ “มากไป” (Sign test)", FALSE),
+            checkboxInput("penalty_between", "ผลิตภัณฑ์ไหนพอดีกว่า: เทียบสัดส่วน “พอดี” (Cochran's Q)", FALSE),
+            conditionalPanel(condition = "input.penalty_between",
+              div(class = "krub-sub-opts-nested",
+                checkboxInput("penalty_pairwise", "เทียบรายคู่เมื่อ Q มีนัยสำคัญ (McNemar, ปรับค่า p แบบ Holm)", TRUE))),
+            p(class = "file-hint", "Cochran's Q ใช้เมื่อผู้บริโภคคนเดียวกันชิมทุกผลิตภัณฑ์"))),
         tags$details(class = "krub-opt-box",
           tags$summary("เกณฑ์และแบบจำลอง (Thresholds & Model)"),
           div(class = "krub-opt-body",
@@ -1000,7 +1014,12 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
               numericInput("penalty_pct", "เกณฑ์สัดส่วนผู้บริโภค (%)", value = 20, min = 0, max = 100, step = 1),
               numericInput("penalty_drop", "เกณฑ์ Mean drop", value = 1, min = 0, step = 0.1),
               numericInput("penalty_alpha", "ระดับนัยสำคัญ (α)", value = 0.05, min = 0.001, max = 0.5, step = 0.01),
-              selectInput("penalty_model", "แบบจำลอง", choices = PENALTY_MODELS, selected = "1", selectize = FALSE, width = "100%")))),
+              selectInput("penalty_model", "แบบจำลอง", choices = PENALTY_MODELS, selected = "1", selectize = FALSE, width = "100%")),
+            conditionalPanel(condition = "input.penalty_model === '1'",
+              div(class = "krub-subgroup krub-circle-group",
+                div(class = "krub-subgroup-title", "คำนวณ Mean drop จาก"),
+                radioButtons("penalty_basis", NULL, c("ทุกผลิตภัณฑ์รวมกัน" = "pooled", "แยกแต่ละผลิตภัณฑ์" = "product"),
+                  selected = "pooled"))))),
         tags$details(class = "krub-opt-box",
           tags$summary("ป้ายชื่อระดับ JAR (Attribute Labels)"),
           div(class = "krub-opt-body", uiOutput("penalty_label_controls"))),
@@ -1864,7 +1883,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       "px"
     )
     boxplot_height <- paste0(max(320, length(result$plot_series) * 44 + 100), "px")
-    active_card <- div(class = "krub-active-card",
+    active_card <- div(class = paste0("krub-active-card method-", result$method),
       div(class = "krub-active-head",
         div(class = "krub-feed-title-wrap",
           span(class = "krub-active-state", "กำลังทำ"),
@@ -2238,9 +2257,9 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized())
     method <- selected_method()
     if (!nzchar(method)) return(NULL)
-    # PCA describes the chosen rotation and number of components once there is a result.
-    result <- if (identical(method, "pca")) analysis_result()
-    text <- if (identical(result$method, "pca")) result$methodology else METHODOLOGY[[method]]
+    # PCA and the penalty analysis describe the options really used once there is a result.
+    result <- if (method %in% c("pca", "penalty")) analysis_result()
+    text <- if (identical(result$method, method)) result$methodology else METHODOLOGY[[method]]
     div(class = "methodology-copy", p(text))
   })
 
