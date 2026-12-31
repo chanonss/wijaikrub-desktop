@@ -1,11 +1,10 @@
 # Builds the unsigned Microsoft Store package from build\windows-stage (run build-installer.ps1 first).
-# The Store signs it. The identity comes from Partner Center > Product identity; the defaults are placeholders
-# that the Store rejects.
+# The Store signs it. The identity is the one in Partner Center > Product identity and must match it exactly.
 param(
     [Parameter(Mandatory)][string]$Version,
-    [string]$IdentityName = "KrubOffice.WijaiKrub",
-    [string]$Publisher = "CN=00000000-0000-0000-0000-000000000000",
-    [string]$PublisherDisplayName = "KrubOffice",
+    [string]$IdentityName = "ChanonSarasuk.WijaiKrub",
+    [string]$Publisher = "CN=052776BD-60DE-4541-95ED-371EB64C6CE4",
+    [string]$PublisherDisplayName = "Chanon Sarasuk",
     [string]$DisplayName = "WijaiKrub"
 )
 $ErrorActionPreference = "Stop"
@@ -64,7 +63,7 @@ $c = [xml](Get-Content $cf); $p = $c.resources.SelectSingleNode("packaging"); if
 if ($LASTEXITCODE) { throw "makepri new failed" }
 
 Write-Host "==> Package"
-robocopy $Stage $Package /E /XF *.pdb /NFL /NDL /NJH /NP | Out-Null
+robocopy $Stage $Package /E /XF *.pdb unins000.* /NFL /NDL /NJH /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed" }
 Copy-Item -Recurse -Force "$Pri\*" $Package
 $Out = Join-Path $Root "dist\WijaiKrub-$Version-store-x64.msix"

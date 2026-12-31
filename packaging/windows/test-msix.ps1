@@ -33,6 +33,7 @@ $pkg = Get-AppxPackage $identity.Name
 if (-not $pkg) { throw "The package was not installed" }
 $Dir = $pkg.InstallLocation
 Write-Host "Installed $($pkg.PackageFullName) in $Dir"
+Write-Host "Package family name: $($pkg.PackageFamilyName)"
 
 function Get-Ours([string]$Path) { Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like $Path } }
 Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!WijaiKrub"
