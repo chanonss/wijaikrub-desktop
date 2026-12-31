@@ -19,7 +19,7 @@ $Signed = Join-Path $Work "WijaiKrub-test.msix"
 Copy-Item $Package $Signed
 $cert = New-SelfSignedCertificate -Type Custom -Subject $identity.Publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
     -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
-Export-Certificate $cert "$Work\test.cer" | Out-Null
+Export-Certificate -Cert $cert -FilePath "$Work\test.cer" | Out-Null
 Import-Certificate "$Work\test.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 Import-Certificate "$Work\test.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
 & $SignTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $Signed
