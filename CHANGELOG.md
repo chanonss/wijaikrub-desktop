@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 ### Assumption checks
 - t-tests, one-way ANOVA and RCBD: optional Shapiro-Wilk test and Q-Q plot, plus Levene's test (median-centred) for the independent t-test and one-way ANOVA. Checked values: the variable itself (one sample), the differences (paired) or the model residuals.

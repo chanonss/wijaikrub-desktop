@@ -1,6 +1,6 @@
 ; Inno Setup script for WijaiKrub (วิจัยครับ) Windows x64 Installer
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.1"
+  #define MyAppVersion "0.1.2"
 #endif
 
 [Setup]

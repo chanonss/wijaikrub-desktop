@@ -18,18 +18,18 @@
 
 | | กลุ่ม | วิธีวิเคราะห์ |
 |:-:|---|---|
-| <img src="docs/images/methods/stats.svg" width="28" alt=""> | **สถิติเชิงพรรณนา** | ค่าเฉลี่ย, S.D., ความถี่ และร้อยละ |
-| <img src="docs/images/methods/scale.svg" width="28" alt=""> | **t-tests** | One-sample, Independent, Paired · ขนาดอิทธิพล Cohen's d (**ใหม่**) |
-| <img src="docs/images/methods/chart-tree.svg" width="28" alt=""> | **ANOVA** | One-way, RCBD, Two-way, Factorial 2 ถึง 6 ปัจจัย (**ใหม่**) · เปรียบเทียบรายคู่ด้วย DMRT, LSD, Tukey HSD · ขนาดอิทธิพล η², η²p, ω² (**ใหม่**) |
-| <img src="docs/images/methods/m-frequency.svg" width="28" alt=""> | **นอนพาราเมตริก** (**ใหม่**) | Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis, Friedman พร้อมเปรียบเทียบรายคู่ |
-| <img src="docs/images/methods/grid.svg" width="28" alt=""> | **ไคสแควร์** (**ใหม่**) | ตารางไขว้, Pearson chi-square, Fisher's exact test, Phi, Cramér's V |
-| <img src="docs/images/methods/m-correlation.svg" width="28" alt=""> | **สหสัมพันธ์และถดถอย** | Pearson, Spearman, Kendall · Linear Regression พร้อม VIF และการตรวจข้อตกลงเบื้องต้น (**ใหม่**) |
-| <img src="docs/images/methods/m-reliability.svg" width="28" alt=""> | **ความเชื่อมั่น** (**ใหม่**) | Cronbach's α, McDonald's ω และค่าเมื่อตัดข้อคำถามออก |
-| <img src="docs/images/methods/m-pca.svg" width="28" alt=""> | **องค์ประกอบ** (**ใหม่**) | PCA, การหมุนแกน, KMO, Bartlett's test, scree plot, biplot |
-| <img src="docs/images/methods/layers.svg" width="28" alt=""> | **ประสาทสัมผัส** | Penalty analysis (JAR) |
+| <img src="docs/images/methods/stats.svg" width="28" alt=""> | **สถิติเชิงพรรณนา** | ค่าเฉลี่ย, S.D., ความถี่ และร้อยละ · ตรวจการแจกแจงปกติ (**ใหม่**) |
+| <img src="docs/images/methods/scale.svg" width="28" alt=""> | **t-tests** | One-sample, Independent, Paired · ขนาดอิทธิพล Cohen's d · ตรวจข้อตกลงเบื้องต้น (**ใหม่**) |
+| <img src="docs/images/methods/chart-tree.svg" width="28" alt=""> | **ANOVA** | One-way, RCBD, Two-way, Factorial 2 ถึง 6 ปัจจัย · เปรียบเทียบรายคู่ด้วย DMRT, LSD, Tukey HSD · ขนาดอิทธิพล η², η²p, ω² |
+| <img src="docs/images/methods/m-frequency.svg" width="28" alt=""> | **นอนพาราเมตริก** | Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis, Friedman พร้อมเปรียบเทียบรายคู่ |
+| <img src="docs/images/methods/grid.svg" width="28" alt=""> | **ไคสแควร์** | ตารางไขว้, Pearson chi-square, Fisher's exact test, Phi, Cramér's V |
+| <img src="docs/images/methods/m-correlation.svg" width="28" alt=""> | **สหสัมพันธ์และถดถอย** | Pearson, Spearman, Kendall · Linear Regression พร้อม VIF และการตรวจข้อตกลงเบื้องต้น |
+| <img src="docs/images/methods/m-reliability.svg" width="28" alt=""> | **ความเชื่อมั่น** | Cronbach's α, McDonald's ω และค่าเมื่อตัดข้อคำถามออก |
+| <img src="docs/images/methods/m-pca.svg" width="28" alt=""> | **องค์ประกอบ** | PCA, การหมุนแกน, KMO, Bartlett's test, scree plot, biplot |
+| <img src="docs/images/methods/layers.svg" width="28" alt=""> | **ประสาทสัมผัส** | Penalty analysis (JAR) สเกล 3 หรือ 5 ระดับ พร้อม Sign test และ Cochran's Q (**ใหม่**) |
 | <img src="docs/images/methods/m-plot-bar.svg" width="28" alt=""> | **แผนภาพ** | Bar, Box, Histogram, Scatter, Line |
 
-**ใหม่** หมายถึงเพิ่มในรุ่น 0.1.1
+**ใหม่** หมายถึงเพิ่มในรุ่น 0.1.2
 
 ## หน้าตาโปรแกรม
 
