@@ -10,6 +10,9 @@
 - Included in Word, PDF, R script, project files and templates. `tests/jar.R` checks the numbers against independent R functions.
 - PDF reports no longer leave a table title alone at the bottom of a page.
 
+### Windows
+- The window opens at its intended size on screens set to 125%, 150% and higher. Before, it was too small there and the menu icons were hidden.
+
 ## 0.1.1
 
 ### Chi-square, nonparametric tests, linear regression and effect sizes
