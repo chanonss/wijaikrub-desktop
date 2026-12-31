@@ -43,7 +43,8 @@ project_input_ids <- function(method) {
       eta = "es_eta", partial_eta = "es_partial_eta", omega = "es_omega"),
     penalty = c(panelist = "penalty_panelist", product = "penalty_product", overall = "penalty_overall",
       jar = "penalty_jar", pct = "penalty_pct", drop = "penalty_drop", alpha = "penalty_alpha",
-      model = "penalty_model"),
+      model = "penalty_model", scale = "penalty_scale", basis = "penalty_basis",
+      direction = "penalty_direction", between = "penalty_between", pairwise = "penalty_pairwise"),
     correlation = c(variables = "corr_variables", pearson = "corr_pearson", spearman = "corr_spearman",
       kendall = "corr_kendall", sig = "corr_sig", flag = "corr_flag", show_n = "corr_n",
       ci = "corr_ci", ci_width = "corr_ci_width", hypothesis = "corr_hypothesis",
@@ -126,6 +127,8 @@ project_parameter_labels <- function() c(
   effect = "ขนาดอิทธิพล", boxplot = "แผนภาพกล่อง", pairs = "ตารางเปรียบเทียบรายคู่", letters = "ตารางกลุ่มอักษร",
   outcome = "ตัวแปรตาม", covariates = "ตัวแปรต้นที่เป็นตัวเลข", fit = "R, R² และ R² ปรับแล้ว", f_test = "ผลทดสอบ F ของแบบจำลอง",
   beta = "สัมประสิทธิ์มาตรฐาน (β)", equation = "สมการถดถอย", vif = "VIF", shapiro = "Shapiro-Wilk ของค่าคลาดเคลื่อน",
+  scale = "สเกล JAR (ระดับ)", basis = "คำนวณ Mean drop จาก", direction = "เทียบน้อยไปกับมากไป (Sign test)",
+  between = "เทียบสัดส่วนพอดีระหว่างผลิตภัณฑ์ (Cochran's Q)", pairwise = "เทียบรายคู่ (McNemar)",
   durbin = "Durbin-Watson", residual_plot = "Residual plot", qq_plot = "Q-Q plot")
 
 project_describe_parameters <- function(parameters) {
@@ -139,6 +142,7 @@ project_describe_parameters <- function(parameters) {
       if (!length(value)) next
       value <- paste0(names(value), " = ", value)
     }
+    if (name == "basis") value <- if (identical(value, "product")) "แยกแต่ละผลิตภัณฑ์" else "ทุกผลิตภัณฑ์รวมกัน"
     label <- if (name %in% names(labels)) labels[[name]] else name
     lines <- c(lines, paste0(label, ": ", paste(as.character(value), collapse = ", ")))
   }
@@ -154,6 +158,10 @@ project_inputs <- function(method, parameters, plot_size = NULL) {
     if (!is.null(value) && length(value)) inputs[[ids[[name]]]] <- unname(value)
   }
   if (identical(method, "penalty")) {
+    # Files saved before 0.1.2 have none of these: they used 3 points, pooled products and no extra tests.
+    older <- list(penalty_scale = "3", penalty_basis = "pooled", penalty_direction = FALSE, penalty_between = FALSE,
+      penalty_pairwise = TRUE)
+    inputs <- c(inputs, older[setdiff(names(older), names(inputs))])
     for (column in parameters$jar) {
       for (kind in c("low", "high")) {
         label <- parameters[[kind]][[column]]

@@ -40,7 +40,10 @@ analysis_parameters <- function(method, input) {
       list(panelist = input$penalty_panelist, product = input$penalty_product,
         overall = input$penalty_overall, jar = jar, low = labels("low"), high = labels("high"),
         pct = input$penalty_pct, drop = input$penalty_drop, alpha = input$penalty_alpha,
-        model = input$penalty_model)
+        model = input$penalty_model, scale = input$penalty_scale %||% "3",
+        basis = if (identical(input$penalty_model, "2")) "pooled" else input$penalty_basis %||% "pooled",
+        direction = isTRUE(input$penalty_direction), between = isTRUE(input$penalty_between),
+        pairwise = if (is.null(input$penalty_pairwise)) TRUE else isTRUE(input$penalty_pairwise))
     },
     anova = list(treatment = input$treatment, outcomes = input$outcomes, posthoc = input$posthoc,
       require_sig = isTRUE(input$anova_require_sig),
@@ -316,7 +319,8 @@ recipe_columns <- function(method, parameters) {
 }
 # The penalty script embeds the very functions WijaiKrub runs, so the numbers cannot drift apart.
 penalty_recipe_functions <- function() {
-  unlist(lapply(c("penalty_compute", "plot_penalty_drop", "plot_penalty_stacked"), function(name)
+  unlist(lapply(c("penalty_compute", "penalty_by_product", "jar_collapse5", "jar_direction",
+    "jar_q_exact", "jar_between", "plot_penalty_drop", "plot_penalty_stacked"), function(name)
     c(paste0(name, " <- ", restore_printed(paste(deparse(get(name, mode = "function")), collapse = "\n"))), "")))
 }
 twoway_recipe_functions <- function() {

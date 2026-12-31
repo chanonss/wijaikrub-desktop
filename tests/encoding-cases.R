@@ -82,7 +82,8 @@ cases <- c(list(
   kruskal = list(outcomes = c("คะแนนรวม", "ความชอบ α"), group = "สูตร", posthoc = "dunn", letters = TRUE, boxplot = TRUE),
   friedman = list(variables = q, posthoc = "durbin", letters = TRUE, boxplot = TRUE),
   regression = list(outcome = "คะแนนรวม", covariates = c("ความชอบ α", "ข้อ 1"), factors = "สูตร", ci = TRUE, durbin = TRUE, residual_plot = TRUE, qq_plot = TRUE),
-  penalty = list(panelist = "ผู้ชิม", product = "สูตร", overall = "คะแนนรวม", jar = "ความหวาน", low = stats::setNames("หวานน้อย α", "ความหวาน"), high = stats::setNames("หวานมาก", "ความหวาน"))),
+  penalty = list(panelist = "ผู้ชิม", product = "สูตร", overall = "คะแนนรวม", jar = "ความหวาน", low = stats::setNames("หวานน้อย α", "ความหวาน"), high = stats::setNames("หวานมาก", "ความหวาน"),
+    pct = 20, drop = 1, alpha = 0.05, model = "1", scale = "3", basis = "product", direction = TRUE, between = TRUE, pairwise = TRUE)),
   lapply(plot_kinds, function(p) c(p, list(title = "กราฟ ≥ α", x_label = "", y_label = "ค่า ± S.D."))))
 only <- Sys.getenv("CASES"); if (nzchar(only)) cases <- cases[strsplit(only, ",")[[1]]]
 for (method in names(cases)) {

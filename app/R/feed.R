@@ -136,7 +136,7 @@ feed_render_card_ui <- function(item, index) {
     )
   }
 
-  div(class = "krub-feed-card", `data-feed-id` = item$id,
+  div(class = paste0("krub-feed-card method-", res$method), `data-feed-id` = item$id,
     div(class = "krub-feed-head",
       div(class = "krub-feed-title-wrap",
         span(class = "krub-feed-pin", title = "เก็บไว้ในรายงานแล้ว", ui_icon("pin")),

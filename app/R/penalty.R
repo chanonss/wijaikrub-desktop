@@ -1,5 +1,5 @@
-# Penalty analysis for 3-point Just-About-Right (JAR) data.
-# Codes: 1 = too little, 2 = JAR, 3 = too much.
+# Penalty analysis for Just-About-Right (JAR) data.
+# Codes: 1 = too little, 2 = JAR, 3 = too much; 5-point scales are collapsed to these (jar_tests.R).
 #
 # The numeric core follows SensoMineR::JAR():
 #   * mean drop = mean overall liking of the JAR group - mean of the non-JAR group, estimated
@@ -225,7 +225,10 @@ penalty_stacked_height <- function(n_products, n_attributes) {
 }
 
 penalty_analysis <- function(data, panelist, product, overall, jar, low = NULL, high = NULL,
-                             pct = 20, drop = 1, alpha = 0.05, model = "1") {
+                             pct = 20, drop = 1, alpha = 0.05, model = "1", scale = "3",
+                             basis = "pooled", direction = FALSE, between = FALSE, pairwise = TRUE) {
+  scale <- as.character(scale); basis <- as.character(basis)
+  direction <- isTRUE(direction); between <- isTRUE(between); pairwise <- isTRUE(pairwise)
   chosen <- c(panelist, product, overall, jar)
   absent <- setdiff(chosen, names(data))
   if (length(absent)) stop("ไม่พบคอลัมน์: ", paste(absent, collapse = ", "), call. = FALSE)
@@ -238,6 +241,9 @@ penalty_analysis <- function(data, panelist, product, overall, jar, low = NULL, 
   if (length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha >= 1)
     stop("ระดับนัยสำคัญต้องอยู่ระหว่าง 0 ถึง 1", call. = FALSE)
   if (!model %in% c("1", "2")) stop("ไม่รู้จักแบบจำลองที่เลือก", call. = FALSE)
+  if (!scale %in% c("3", "5")) stop("สเกล JAR ต้องเป็น 3 หรือ 5 ระดับ", call. = FALSE)
+  if (!basis %in% c("pooled", "product")) stop("ไม่รู้จักวิธีคำนวณ mean drop ที่เลือก", call. = FALSE)
+  if (basis == "product" && model != "1") stop("Mean drop แยกแต่ละผลิตภัณฑ์ใช้ได้กับแบบจำลอง 1 เท่านั้น", call. = FALSE)
   if (!is.numeric(data[[overall]]))
     stop("คอลัมน์ความชอบโดยรวม '", overall, "' ต้องเป็นตัวเลข", call. = FALSE)
 
@@ -245,15 +251,19 @@ penalty_analysis <- function(data, panelist, product, overall, jar, low = NULL, 
   for (column in jar) {
     values <- data[[column]]
     if (!is.numeric(values))
-      stop("คอลัมน์ JAR '", column, "' ต้องเป็นรหัสตัวเลข 1, 2 หรือ 3", call. = FALSE)
-    outside <- sort(unique(values[!is.na(values) & !values %in% 1:3]))
-    if (length(outside)) stop("คอลัมน์ JAR '", column, "' มีค่านอกเหนือ 1, 2, 3: ",
-      paste(utils::head(outside, 5), collapse = ", "), call. = FALSE)
-    codes[[column]] <- values
+      stop("คอลัมน์ JAR '", column, "' ต้องเป็นรหัสตัวเลข 1–", scale, "", call. = FALSE)
+    outside <- sort(unique(values[!is.na(values) & !values %in% seq_len(as.integer(scale))]))
+    if (length(outside)) stop("คอลัมน์ JAR '", column, "' มีค่านอกเหนือ 1–", scale, ": ",
+      paste(utils::head(outside, 5), collapse = ", "),
+      if (scale == "3" && all(outside %in% 4:5))
+        " · ถ้าไฟล์ใช้สเกล 5 ระดับ ให้เลือก “5 ระดับ” ที่ช่อง สเกล JAR ในไฟล์", call. = FALSE)
+    codes[[column]] <- if (scale == "5") jar_collapse5(values) else values
   }
 
   computed <- penalty_compute(data[[panelist]], data[[product]], data[[overall]], codes,
     low = low, high = high, model = model, alpha = alpha, pct_threshold = pct, drop_threshold = drop)
+  if (basis == "product") computed$penalty <- penalty_by_product(data[[panelist]], data[[product]], data[[overall]], codes,
+    low = low, high = high, alpha = alpha, pct_threshold = pct, drop_threshold = drop)
   pen <- computed$penalty
   freq <- computed$frequency
 
@@ -288,7 +298,7 @@ penalty_analysis <- function(data, panelist, product, overall, jar, low = NULL, 
     !is.na(data[[product]]))
   dropped <- sum(is.na(data[[product]]) | !is.finite(data[[overall]]))
   notes <- c(
-    paste0("Mean drop คำนวณจากข้อมูลทุกผลิตภัณฑ์รวมกัน (", if (identical(model, "1"))
+    paste0(if (basis == "product") "Mean drop คำนวณแยกแต่ละผลิตภัณฑ์ (" else "Mean drop คำนวณจากข้อมูลทุกผลิตภัณฑ์รวมกัน (", if (identical(model, "1"))
       "แบบจำลอง 1: ถดถอยความชอบโดยรวมต่อรหัส JAR ของแต่ละตัวแปร" else
       "แบบจำลอง 2: ปรับด้วยตัวแปร JAR อื่น ผลิตภัณฑ์ และผู้บริโภค",
       ") ส่วนร้อยละของผู้บริโภคคำนวณแยกตามผลิตภัณฑ์; Weighted penalty = Mean drop × ร้อยละ / 100"),
@@ -299,23 +309,66 @@ penalty_analysis <- function(data, panelist, product, overall, jar, low = NULL, 
       " แถว กรุณาตรวจสอบคอลัมน์ผู้บริโภคและผลิตภัณฑ์"),
     if (dropped) paste0("ตัดแถวที่ไม่มีผลิตภัณฑ์หรือความชอบโดยรวม ", dropped, " แถว"))
 
+  tables <- list(
+    list(title = if (basis == "product") "Penalty analysis (mean drop แยกแต่ละผลิตภัณฑ์)" else
+      "Penalty analysis (mean drop รวมทุกผลิตภัณฑ์)", data = table),
+    list(title = "ความถี่ของแต่ละระดับ JAR", data = frequency_table))
+  add_table <- function(title, data) tables[[length(tables) + 1L]] <<- list(title = title, data = data)
+  extra_raw <- list()
+  if (scale == "5") {
+    notes <- c(notes, "สเกล JAR 5 ระดับรวมเป็น 3 ระดับก่อนวิเคราะห์: 1–2 = น้อยไป, 3 = พอดี, 4–5 = มากไป")
+    if (!any(unlist(lapply(jar, function(column) data[[column]])) %in% 4:5)) diagnostics <- c(diagnostics,
+      "เลือกสเกล 5 ระดับ แต่ไม่พบรหัส 4 หรือ 5 ในข้อมูล กรุณาตรวจสอบว่าไฟล์ใช้สเกล 3 ระดับหรือไม่")
+  }
+  if (direction) {
+    sides <- jar_direction(data[[product]], data[[overall]], codes, alpha)
+    add_table("ควรปรับไปทางไหน: “น้อยไป” เทียบกับ “มากไป” (Sign test)", jar_direction_table(sides, pct, pct_digits))
+    notes <- c(notes, paste0("Sign test (exact binomial) ใช้เฉพาะผู้ที่ตอบน้อยไปหรือมากไป; ส่วนต่าง = มากไป − น้อยไป; ",
+      "* สองฝั่งต่างกันอย่างมีนัยสำคัญที่ระดับ ", format(alpha), "; ค่า p ไม่ได้ปรับสำหรับการทดสอบหลายครั้ง"))
+    extra_raw <- c(extra_raw, list(raw_section("Too little vs too much (exact sign test)",
+      "Within product; JAR answers are left out of the test. p-values are not adjusted.", outputs = list(`Sign test` = sides))))
+  }
+  if (between) {
+    same <- jar_between(data[[panelist]], data[[product]], data[[overall]], codes, alpha, pairwise)
+    if (same$repeated) diagnostics <- c(diagnostics,
+      "คำนวณ Cochran's Q ไม่ได้ เพราะมีผู้บริโภคที่มีหลายแถวในผลิตภัณฑ์เดียวกัน")
+    else if (length(same$products) < 2L) diagnostics <- c(diagnostics,
+      "คำนวณ Cochran's Q ไม่ได้ เพราะต้องมีอย่างน้อย 2 ผลิตภัณฑ์")
+    if (!is.null(same$tests)) {
+      add_table("ผลิตภัณฑ์ไหนพอดีกว่า: ร้อยละที่ตอบ “พอดี” (Cochran's Q)", jar_between_table(same$tests, alpha, pct_digits))
+      notes <- c(notes, paste0("Cochran's Q ใช้เฉพาะผู้บริโภคที่ตอบครบทุกผลิตภัณฑ์ในคุณลักษณะนั้น ร้อยละจึงอาจต่างจากตารางความถี่; ",
+        "* สัดส่วนต่างกันอย่างมีนัยสำคัญที่ระดับ ", format(alpha)),
+        if (any(same$tests$exact)) "† ค่า p แบบแม่นยำ (exact) ใช้เมื่อมี 2 ผลิตภัณฑ์หรือข้อมูลน้อย")
+      lost <- same$tests[same$tests$dropped > 0, ]
+      if (nrow(lost)) diagnostics <- c(diagnostics, paste0("Cochran's Q ไม่รวมผู้บริโภคที่ตอบไม่ครบทุกผลิตภัณฑ์: ",
+        paste0(lost$attribute, " ", lost$dropped, " คน", collapse = ", ")))
+      extra_raw <- c(extra_raw, list(raw_section("JAR between products (Cochran's Q)",
+        "Consumers with an answer for every product only. Pairwise: exact McNemar, Holm-adjusted within attribute.",
+        outputs = c(list(`Cochran's Q` = same$tests), if (!is.null(same$pairs)) list(`Pairwise McNemar` = same$pairs)))))
+    }
+    if (!is.null(same$pairs)) {
+      add_table("เทียบรายคู่: ร้อยละที่ตอบ “พอดี” (McNemar แบบแม่นยำ)", jar_pairs_table(same$pairs, alpha, pct_digits))
+      notes <- c(notes, "รายคู่: ส่วนต่าง = ตัวแรก − ตัวหลัง; แสดงเฉพาะคุณลักษณะที่ Q มีนัยสำคัญ และปรับค่า p แบบ Holm ภายในแต่ละคุณลักษณะ")
+    }
+  }
+
   raw_penalty <- pen[c("product", "attribute", "code", "n", "total", "pct", "drop", "se", "p", "weighted")]
   raw_frequency <- freq
   list(
     table = table,
-    frequency_table = frequency_table,
-    frequency_title = "ตารางแจกแจงความถี่ของแต่ละตัวแปร JAR",
-    raw_sections = list(
+    tables = tables,
+    raw_sections = c(list(
       raw_section("Penalty analysis (mean drop)", c(
         paste0("Overall liking: ", overall, "; consumers: ", panelist, "; products: ", product),
-        paste0("JAR columns: ", paste(jar, collapse = ", "), " (1 = too little, 2 = JAR, 3 = too much)"),
+        paste0("JAR columns: ", paste(jar, collapse = ", "), " (", if (scale == "5") "5-point, collapsed: 1-2 = too little, 3 = JAR, 4-5 = too much)" else "1 = too little, 2 = JAR, 3 = too much)"),
         paste0("Model: ", model, "; thresholds: ", pct, "% consumers, mean drop ", drop, "; alpha = ", alpha),
-        "Method follows SensoMineR::JAR(): mean drop from all products, % of consumers within product."),
+        if (basis == "product") "Mean drop and % of consumers within each product." else
+          "Method follows SensoMineR::JAR(): mean drop from all products, % of consumers within product."),
         outputs = list(`Mean drop and weighted penalty` = raw_penalty)),
       raw_section("JAR frequency by product", c(paste0("Rows used: ", sum(is.finite(data[[overall]])))),
-        outputs = list(Frequency = raw_frequency))),
+        outputs = list(Frequency = raw_frequency))), extra_raw),
     note = paste(notes, collapse = "\n"),
-    methodology = unname(METHODOLOGY[["penalty"]]),
+    methodology = penalty_methodology(scale, basis, model, direction, between, pairwise),
     diagnostics = if (length(diagnostics)) paste(diagnostics, collapse = "; ") else NULL,
     visualizations = character(),
     penalty_numeric = pen,
