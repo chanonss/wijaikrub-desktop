@@ -10,6 +10,10 @@ on:
         description: "Build and test only the Windows installer"
         type: boolean
         default: false
+      store_package:
+        description: "Also build and test the Microsoft Store package (never published)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -129,6 +133,36 @@ jobs:
         with:
           name: wijaikrub-windows-setup
           path: dist/*.exe
+
+      # These names must not start with "wijaikrub-": the release job publishes every artifact that does.
+      - name: Build Microsoft Store package
+        if: inputs.store_package
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path app/DESCRIPTION -Pattern '^Version:\s*(.+)$').Matches[0].Groups[1].Value.Trim()
+          .\packaging\windows\build-msix.ps1 -Version $ver
+
+      - name: Upload Microsoft Store package
+        if: inputs.store_package
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-package-trial
+          path: dist/*.msix
+
+      - name: Test Microsoft Store package
+        if: inputs.store_package
+        shell: powershell
+        run: .\packaging\windows\test-msix.ps1 -Package (Get-ChildItem dist\*.msix | Select-Object -First 1).FullName -Certify
+
+      - name: Upload Microsoft Store test results
+        if: always() && inputs.store_package
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-package-test
+          path: |
+            dist/msix-test.png
+            dist/certification.xml
+          if-no-files-found: ignore
 
       # Last, so that the installer can still be downloaded when this fails.
       - name: Thai text with the old Thai code page (874), as on Windows before 10 version 1903
