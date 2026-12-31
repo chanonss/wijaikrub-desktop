@@ -35,18 +35,31 @@ internal sealed class MainForm : Form
     public MainForm()
     {
         Text = "WijaiKrub — วิจัยครับ";
-        Width = 1360;
-        Height = 860;
-        MinimumSize = new Size(920, 640);
-        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.None;   // sizes are scaled in FitToScreen
+        StartPosition = FormStartPosition.Manual;
 
         var icoPath = Path.Combine(AppContext.BaseDirectory, "WijaiKrub.ico");
         if (File.Exists(icoPath))
             Icon = new Icon(icoPath);
 
         Controls.Add(_webView);
+        Load += (_, _) => FitToScreen();
         Load += OnFormLoad;
+        DpiChanged += (_, e) => MinimumSize = ScaledSize(920, 640, e.DeviceDpiNew, Screen.FromRectangle(e.SuggestedRectangle));
         FormClosing += (_, _) => StopRServer();
+    }
+
+    // A size at 100%, scaled to the screen's setting (125%, 150%, ...) but never larger than the screen.
+    private static Size ScaledSize(int width, int height, int dpi, Screen screen) => new(
+        Math.Min(width * dpi / 96, screen.WorkingArea.Width), Math.Min(height * dpi / 96, screen.WorkingArea.Height));
+
+    private void FitToScreen()
+    {
+        var screen = Screen.FromControl(this);
+        MinimumSize = ScaledSize(920, 640, DeviceDpi, screen);
+        Size = ScaledSize(1360, 860, DeviceDpi, screen);
+        Location = new Point(screen.WorkingArea.Left + (screen.WorkingArea.Width - Width) / 2,
+            screen.WorkingArea.Top + (screen.WorkingArea.Height - Height) / 2);
     }
 
     private async void OnFormLoad(object? sender, EventArgs e)
