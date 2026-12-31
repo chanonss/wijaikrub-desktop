@@ -70,7 +70,7 @@ Copy-Item -Recurse "$Root\tests" "$Work\tests"
 @echo x> msix-write-test.txt
 @if exist msix-write-test.txt (echo writable> "$Work\writable.txt")
 @"$Dir\R\bin\x64\Rscript.exe" --vanilla ..\tests\encoding.R "$Work\results" > "$Work\analyses.log" 2>&1
-@echo %ERRORLEVEL%> "$Work\exit.txt"
+@(echo exit %ERRORLEVEL%)> "$Work\exit.txt"
 "@ | Set-Content -Encoding ascii "$Work\run.cmd"
 if (-not (Test-Path "$Dir\R\bin\x64\Rscript.exe")) { (Get-Content "$Work\run.cmd") -replace 'bin\\x64\\', 'bin\' | Set-Content -Encoding ascii "$Work\run.cmd" }
 Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId WijaiKrub -Command "$env:SystemRoot\System32\cmd.exe" -Args "/c `"$Work\run.cmd`"" -PreventBreakaway
@@ -78,7 +78,7 @@ foreach ($i in 1..600) { if (Test-Path "$Work\exit.txt") { break }; Start-Sleep 
 Start-Sleep 1
 if (Test-Path "$Work\analyses.log") { Get-Content "$Work\analyses.log" -Tail 30 }
 if (-not (Test-Path "$Work\exit.txt")) { throw "The analyses did not finish" }
-if ((Get-Content "$Work\exit.txt").Trim() -ne "0") { throw "The analyses failed inside the package" }
+if ("$(Get-Content "$Work\exit.txt")".Trim() -ne "exit 0") { throw "The analyses failed inside the package" }
 Write-Host "Analyses and exports work inside the package: $((Get-ChildItem $Work\results).Count) result files; app folder writable: $(Test-Path "$Work\writable.txt")"
 
 [IO.Directory]::Delete("$Work\app")   # the junction only
@@ -94,7 +94,7 @@ if ($Certify) {
     $report = [xml](Get-Content "$Dist\certification.xml")
     Write-Host "Windows App Certification Kit: $($report.REPORT.OVERALL_RESULT)"
     foreach ($t in $report.SelectNodes("//TEST")) {
-        $res = $t.SelectSingleNode("RESULT").InnerText.Trim()
+        $res = "$($t.RESULT.InnerText)".Trim()
         if ($res -ne "PASS") { Write-Host "  [$res] $($t.NAME) (optional: $($t.OPTIONAL))"; $t.SelectNodes(".//MESSAGE") | Select-Object -First 8 | ForEach-Object { Write-Host "      $($_.TEXT)" } }
     }
 }
