@@ -21,6 +21,7 @@ source_utf8(file.path("R", "about.R"))
 source_utf8(file.path("R", "workspace.R"))
 source_utf8(file.path("R", "reproducibility.R"))
 source_utf8(file.path("R", "variables.R"))
+source_utf8(file.path("R", "examples.R"))
 
 runtime_packages <- c("DT", "readxl", "readODS", "epiDisplay", "agricolae", "officer", "flextable")
 missing_runtime_packages <- runtime_packages[
@@ -404,6 +405,12 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     method_instance(isolate(method_instance()) + 1L)
     selected_method(method)
     current_page("analysis")
+  }
+
+  # Fill the controls that choose_method() is about to draw. Naming the instance keeps the browser from
+  # filling the old controls, which often have the same ids and are replaced a moment later.
+  restore_settings <- function(inputs) {
+    session$sendCustomMessage("project-restore", list(inputs = inputs, instance = isolate(method_instance())))
   }
 
   observeEvent(input$choose_frequency, {
@@ -873,7 +880,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       tagList(
         div(
           class = "file-ok",
-          strong(current_file()$name),
+          if (example_data_open()) span(class = "example-badge", "ข้อมูลตัวอย่าง"),
+          strong(if (example_data_open()) sub("^ข้อมูลตัวอย่าง ", "", current_file()$name) else current_file()$name),
           span(paste(nrow(data), "แถว ·", ncol(data), "คอลัมน์"))
         ),
         if (length(import_warnings)) div(
@@ -890,7 +898,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized())
     method_instance()  # Re-render fresh controls when starting a new instance of the same method
     if (!nzchar(selected_method())) return(div(class = "setup-empty", "เลือกวิธีวิเคราะห์จากเมนู ‘วิเคราะห์’ หรือ ‘แผนภาพ’ ด้านบน"))
-    if (is.null(current_file())) return(div(class = "setup-empty", "นำเข้าข้อมูลเพื่อเลือกตัวแปรและตั้งค่าการวิเคราะห์"))
+    if (is.null(current_file())) return(div(class = "setup-empty", "นำเข้าข้อมูลเพื่อเลือกตัวแปรและตั้งค่าการวิเคราะห์",
+      div(class = "setup-example", span("หรือดูวิธีใช้ก่อน"), example_open_button(selected_method(), "ลองกับข้อมูลตัวอย่าง", "btn-quiet"))))
     data <- tryCatch(uploaded_data(), error = function(error) NULL)
     if (is.null(data)) return(NULL)
     columns <- names(data)
@@ -909,7 +918,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       )
     }
 
-    switch(method,
+    controls <- switch(method,
       frequency = tagList(
         variable_picker(data, variable_target("frequency_vars", "ตัวแปรที่ต้องการนับ", columns, multiple = TRUE)),
         uiOutput("frequency_numeric_controls")),
@@ -1405,6 +1414,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
                 checkboxInput("plot_line_diff_shape", "แยกสัญลักษณ์จุดตามกลุ่ม", FALSE))))),
         plot_shared_controls(has_x_range = FALSE))
     )
+    # Saved settings are applied only once the controls of this instance are on the page (see restoreInputs).
+    tagList(span(hidden = NA, `data-controls-instance` = method_instance()), controls)
   })
 
   observeEvent(input$descriptive_clear_all, {
@@ -1650,6 +1661,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     result$method <- method
     result$caption <- input$caption %||% ""
     result$input_data <- data
+    # Every report (screen, Word, PDF, accumulated) prints the note, so the label follows the numbers.
+    if (example_data_open()) result$note <- paste(c(EXAMPLE_LABEL, if (nzchar(result$note %||% "")) result$note), collapse = "\n")
     result$code <- analysis_recipe(method, parameters, result$caption, data)
     result
   }
@@ -1850,8 +1863,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     choose_method(item$method, pin_existing = FALSE)
     remember_factorial_choice(item$method, item$parameters)
     updateTextInput(session, "caption", value = item$caption %||% "")
-    session$sendCustomMessage("project-restore",
-      list(inputs = project_inputs(item$method, item$parameters, item$result$plot_size)))
+    restore_settings(project_inputs(item$method, item$parameters, item$result$plot_size))
   })
 
   output$report_content <- renderUI({
@@ -2375,17 +2387,92 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       choose_method(meta$method)
       remember_factorial_choice(meta$method, meta$parameters)
       updateTextInput(session, "caption", value = meta$caption)
-      session$sendCustomMessage("project-restore",
-        list(inputs = project_inputs(meta$method, meta$parameters, if (length(meta$plot_size)) meta$plot_size)))
+      restore_settings(project_inputs(meta$method, meta$parameters, if (length(meta$plot_size)) meta$plot_size))
       showNotification(paste0("เปิด", if (is.null(opened$data_path)) "แม่แบบ" else "โครงการ", "แล้ว: ",
         METHOD_LABELS[[meta$method]]), type = "message", duration = 5)
     }, error = function(error) showNotification(conditionMessage(error), type = "error", duration = 10))
   })
 
+  # ---- Examples with an interpretation ----
+  example_data_open <- function() is_example_name(current_file()$name)
+  example_ready <- reactiveVal("")      # the example that has been shown with its own settings
+  example_opening <- reactiveVal("")    # the example whose settings are being filled in
+  example_edited <- function() !identical(data_prep(), empty_data_prep())
+
+  fill_example <- function(method) {
+    example <- EXAMPLE_SETTINGS[[method]]
+    example_ready("")
+    example_opening(method)
+    choose_method(method, pin_existing = FALSE)
+    remember_factorial_choice(method, example$parameters)
+    updateTextInput(session, "caption", value = example$caption)
+    restore_settings(project_inputs(method, example$parameters))
+  }
+  open_example <- function(method) {
+    removeModal()
+    # A copy under a new name, so that opening the same example again also counts as new data.
+    data_prep(empty_data_prep())
+    copy <- tempfile("example-", fileext = ".csv")
+    file.copy(example_path(method), copy)
+    project_data(list(name = example_file_name(method), size = file.size(copy), type = "text/csv", datapath = copy))
+    fill_example(method)
+    session$sendCustomMessage("example-opened", list())
+  }
+  known_example <- function(method) length(method) == 1L && method %in% names(EXAMPLE_SETTINGS)
+
+  observeEvent(input$open_examples, {
+    req(authorized())
+    showModal(modalDialog(title = "ตัวอย่างพร้อมคำแปลผล", example_gallery(selected_method()), size = "l", easyClose = TRUE,
+      footer = modalButton("ปิด")))
+  })
+  observeEvent(input$open_example, {
+    req(authorized(), known_example(input$open_example))
+    method <- input$open_example
+    # Only an example that was not edited, with nothing kept in the report, is replaced without asking.
+    if (is.null(current_file()) || (example_data_open() && !example_edited() && !length(report_feed()))) return(open_example(method))
+    showModal(modalDialog(title = "แทนที่ข้อมูลที่เปิดอยู่?",
+      p("ตัวอย่างนี้จะแทนที่ ", strong(current_file()$name), " และล้างผลวิเคราะห์กับรายงานสะสมในหน้านี้"),
+      p("ไฟล์ต้นฉบับในเครื่องของคุณไม่เปลี่ยน ถ้าต้องการเก็บงานไว้ ให้กดยกเลิกแล้วบันทึกโครงการก่อน"),
+      footer = tagList(modalButton("ยกเลิก"),
+        tags$button(type = "button", class = "btn btn-primary", `data-confirm-example` = method, "เปิดตัวอย่าง"))))
+  })
+  observeEvent(input$confirm_example, {
+    req(authorized(), known_example(input$confirm_example))
+    open_example(input$confirm_example)
+  })
+  observeEvent(input$restore_example, {
+    req(authorized(), known_example(input$restore_example))
+    method <- input$restore_example
+    if (!identical(current_file()$name, example_file_name(method))) return()
+    if (example_edited()) push_prep(empty_data_prep())
+    fill_example(method)
+  })
+  observeEvent(current_file(), if (!example_data_open()) { example_ready(""); example_opening("") }, ignoreNULL = FALSE)
+
+  example_state <- reactive({
+    method <- selected_method()
+    if (!identical(current_file()$name, example_file_name(method))) return("other")
+    result <- analysis_result()
+    if (!is.null(result) && identical(result$method, method) && !example_edited() &&
+        example_matches(method, result$parameters, names(result$input_data))) return("match")
+    if (identical(example_opening(), method)) "opening" else if (identical(example_ready(), method)) "changed" else "other"
+  })
+  observe({
+    req(nzchar(selected_method()))
+    if (identical(example_state(), "match")) { example_ready(selected_method()); example_opening("") }
+  })
+  output$guide_content <- renderUI({
+    req(authorized())
+    if (!nzchar(selected_method())) return(div(class = "setup-empty",
+      "เลือกวิธีวิเคราะห์เพื่อดูวิธีอ่านผล หรือเปิดตัวอย่างที่มีข้อมูลและคำแปลผลพร้อมใช้",
+      div(class = "setup-example", tags$button(type = "button", class = "btn btn-quiet", `data-quick-click` = "open_examples", "ดูตัวอย่างทั้งหมด"))))
+    example_guide(selected_method(), example_state(), !identical(digit_settings(), WIJAIKRUB_DIGIT_DEFAULTS))
+  })
+
   # Keep lightweight status outputs current while panes or menus are hidden.
   for (id in c("upload_controls", "analysis_name", "selected_method_title", "file_status",
                "workspace_status", "result_status", "data_dimensions",
-               "preview_empty", "preview_table", "report_content", "r_content")) {
+               "preview_empty", "preview_table", "report_content", "r_content", "guide_content")) {
     outputOptions(output, id, suspendWhenHidden = FALSE)
   }
   # Download links live in drop-down menus that are hidden until opened. Shiny skips hidden outputs,

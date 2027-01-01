@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Examples with an interpretation
+- New **ตัวอย่าง** button on the หน้าแรก tab (also File > เปิดตัวอย่าง…): one worked example in Thai for each of the 24 methods, chosen by research question. Opening one loads made-up data, fills in the settings and runs the analysis. "ลองกับข้อมูลตัวอย่าง" does the same from a method's settings while no data is open.
+- New **การแปลผล** tab beside the report: research question, whether the method fits, each value and what it means, a paragraph to copy, and cautions. It says so when the example's settings or data were changed (one click puts them back) and when your own data is open.
+- Opening an example asks before it replaces your data. Reports made from example data say so on screen and in Word and PDF.
+- `tests/examples.R` checks every number in the texts against the app's results and runs before a release is built.
+- Fixed: opening a project or editing an accumulated result could leave some settings at their defaults, when the method shown before it used settings of the same name, or when the data tab opened by itself.
+
 ### Assumption checks
 - t-tests, one-way ANOVA and RCBD: optional Shapiro-Wilk test and Q-Q plot, plus Levene's test (median-centred) for the independent t-test and one-way ANOVA. Checked values: the variable itself (one sample), the differences (paired) or the model residuals.
 - Descriptive statistics: optional Shapiro-Wilk test and Q-Q plot, per variable or per category.
