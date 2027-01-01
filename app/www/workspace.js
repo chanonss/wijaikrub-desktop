@@ -214,12 +214,17 @@
     fire(element);
     return true;
   }
-  function restoreInputs(inputs) {
+  // The settings are only drawn while their tab is showing, so new data must not switch to the data tab meanwhile.
+  let restoringSince = -Infinity;
+  function restoreInputs(inputs, instance) {
     const pending = new Map(Object.entries(inputs));
+    restoringSince = Date.now();
     selectPanel('left', 'settings');
     let attempts = 0;
     const timer = setInterval(() => {
       attempts += 1;
+      const drawn = instance === undefined || document.querySelector(`[data-controls-instance="${instance}"]`);
+      if (!drawn && attempts <= 80) return;
       // Apply the pickers first: label inputs only exist after their JAR columns are assigned.
       for (const [id, value] of [...pending]) { if (setOne(id, value)) pending.delete(id); }
       if (!pending.size || attempts > 80) clearInterval(timer);
@@ -260,6 +265,24 @@
         const on=b===ribbonTab; b.classList.toggle('is-active',on); b.setAttribute('aria-selected',String(on));
       });
       document.querySelectorAll('[data-ribbon-group]').forEach(g=>{ g.hidden=g.dataset.ribbonGroup!==target; });
+      return;
+    }
+    const exampleGroup=event.target.closest('[data-example-group]');
+    if(exampleGroup){
+      document.querySelectorAll('[data-example-group]').forEach(b=>{
+        const on=b===exampleGroup; b.setAttribute('aria-selected',String(on));
+        document.getElementById(b.getAttribute('aria-controls')).hidden=!on;
+      });
+      return;
+    }
+    for(const [name,id] of [['openExample','open_example'],['confirmExample','confirm_example'],['restoreExample','restore_example']]){
+      const button=event.target.closest(`[data-${name.replace('E','-e')}]`);
+      if(button){if(window.Shiny)Shiny.setInputValue(id,button.dataset[name],{priority:'event'});return;}
+    }
+    if(event.target.closest('[data-copy-guide]')){
+      const content=document.getElementById('guide-report-text');const status=document.querySelector('.guide-copy-status');if(!content||!status)return;
+      try{await navigator.clipboard.writeText(content.textContent);status.textContent='คัดลอกแล้ว';}
+      catch(_){status.textContent='เลือกข้อความเพื่อคัดลอก';}
       return;
     }
     const quick=event.target.closest('[data-quick-click]');
@@ -352,9 +375,12 @@
   function register(){
     if(!window.Shiny)return;
     Shiny.addCustomMessageHandler('workspace-method',value=>{method=value;applyMethod();});
-    Shiny.addCustomMessageHandler('project-restore',value=>restoreInputs(value.inputs||{}));
+    Shiny.addCustomMessageHandler('project-restore',value=>restoreInputs(value.inputs||{},value.instance));
     Shiny.addCustomMessageHandler('digits-save',value=>{try{localStorage.setItem('wijaikrub-digits-v1',JSON.stringify(value));}catch(_){}});
-    Shiny.addCustomMessageHandler('workspace-uploaded',_message=>{if(prefs.autoPreview)selectPanel('left','preview');});
+    Shiny.addCustomMessageHandler('workspace-uploaded',_message=>{if(prefs.autoPreview&&Date.now()-restoringSince>3000)selectPanel('left','preview');});
+    // After an example is opened: its settings are on the left, how to read it on the right.
+    Shiny.addCustomMessageHandler('example-opened',_message=>{setFocus('');selectPanel('right','guide');
+      document.querySelector('.guide-body')?.scrollTo(0,0);});
     Shiny.addCustomMessageHandler('workspace-availability',value=>{availability=value;applyAvailability();});
   }
   document.addEventListener('DOMContentLoaded',()=>{register();init();new MutationObserver(init).observe(document.body,{childList:true,subtree:true});});
