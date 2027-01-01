@@ -1,6 +1,7 @@
 source_utf8(file.path("R", "version.R"))
 HET_ANALYTICS_VERSION <- app_version()
 HET_ANALYTICS_DISPLAY_VERSION <- sub("\\+.*$", "", HET_ANALYTICS_VERSION)
+APP_IS_BETA <- grepl("-beta.", HET_ANALYTICS_DISPLAY_VERSION, fixed = TRUE)
 HET_ANALYTICS_ALPHA <- 0.05
 
 METHOD_LABELS <- c(

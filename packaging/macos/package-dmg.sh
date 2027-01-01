@@ -8,7 +8,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VERSION="$(awk -F': *' '/^Version:/{print $2; exit}' "$ROOT/app/DESCRIPTION" | tr -d '\r')"
 ARCH="$(uname -m)"
 OUT_DMG="${1:-$ROOT/dist/WijaiKrub-${VERSION}-macos-${ARCH}.dmg}"
-APP="$ROOT/build/WijaiKrub.app"
+NAME="WijaiKrub"
+[[ "$VERSION" != *-beta.* ]] || NAME="WijaiKrub Beta"
+APP="$ROOT/build/$NAME.app"
 
 mkdir -p "$(dirname "$OUT_DMG")"
 "$ROOT/packaging/macos/local-app.sh" "$APP"
@@ -16,7 +18,7 @@ mkdir -p "$(dirname "$OUT_DMG")"
 STAGE="$(mktemp -d /tmp/wijaikrub-dmg-XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
 
-cp -R "$APP" "$STAGE/WijaiKrub.app"
+cp -R "$APP" "$STAGE/$NAME.app"
 ln -s /Applications "$STAGE/Applications"
 
 rm -f "$OUT_DMG"

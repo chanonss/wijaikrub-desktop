@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-beta.1
+
+### Beta builds
+- A version with `-beta` in `app/DESCRIPTION` builds **WijaiKrub Beta**: its own name, icon (BETA band), installation folder and settings, so it can be used beside the normal app. Publishing it on GitHub marks it as a pre-release and leaves the latest normal version in place.
+- The status bar of a beta has a link to the bug report form.
+- Windows: links to websites open in your own browser instead of a small window of the app.
 
 ### Examples with an interpretation
 - New **ตัวอย่าง** button on the หน้าแรก tab (also File > เปิดตัวอย่าง…): one worked example in Thai for each of the 24 methods, chosen by research question. Opening one loads made-up data, fills in the settings and runs the analysis. "ลองกับข้อมูลตัวอย่าง" does the same from a method's settings while no data is open.

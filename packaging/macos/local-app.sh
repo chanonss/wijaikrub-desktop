@@ -10,6 +10,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 APP="${1:-$ROOT/build/WijaiKrub.app}"
 BIN="$ROOT/build/WijaiKrub"
 
+# A beta version (0.2.0-beta.1) is a separate app, so it can be installed beside the normal one.
+VERSION="$(awk -F': *' '/^Version:/{print $2; exit}' "$ROOT/app/DESCRIPTION" | tr -d '\r')"
+NAME="WijaiKrub"; THAI_NAME="วิจัยครับ"; ICON="WijaiKrub"; BUNDLE_ID="app.kruboffice.wijaikrub"
+if [[ "$VERSION" == *-beta.* ]]; then
+  NAME="WijaiKrub Beta"; THAI_NAME="วิจัยครับ Beta"; ICON="WijaiKrub-beta"; BUNDLE_ID="app.kruboffice.wijaikrub.beta"
+fi
+
 mkdir -p "$ROOT/build" /tmp/swift-module-cache
 
 echo "==> compiling WijaiKrub macOS launcher"
@@ -22,8 +29,15 @@ echo "==> assembling $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/app"
 cp "$BIN" "$APP/Contents/MacOS/WijaiKrub"
-cp "$ROOT/assets/app-icon/WijaiKrub.icns" "$APP/Contents/Resources/WijaiKrub.icns"
+cp "$ROOT/assets/app-icon/$ICON.icns" "$APP/Contents/Resources/WijaiKrub.icns"
 cp "$ROOT/packaging/macos/Info.plist" "$APP/Contents/Info.plist"
+PLIST="$APP/Contents/Info.plist"
+plutil -replace CFBundleDisplayName -string "$NAME" "$PLIST"
+plutil -replace CFBundleName -string "$NAME" "$PLIST"
+plutil -replace CFBundleIdentifier -string "$BUNDLE_ID" "$PLIST"
+# macOS accepts only numbers in the short version, and "0.2.0b1" in the build version.
+plutil -replace CFBundleShortVersionString -string "${VERSION%%-*}" "$PLIST"
+plutil -replace CFBundleVersion -string "${VERSION/-beta./b}" "$PLIST"
 cp "$ROOT/LICENSE" "$ROOT/THIRD-PARTY-NOTICES.md" "$ROOT/USER-AGREEMENT.md" "$APP/Contents/Resources/"
 plutil -lint "$APP/Contents/Info.plist"
 
@@ -42,8 +56,8 @@ cp "$APP/Contents/Resources/THIRD-PARTY-LICENSES.txt" "$APP/Contents/Resources/a
 
 # Localized display name (WijaiKrub in English, วิจัยครับ in Thai)
 mkdir -p "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/th.lproj"
-printf '"CFBundleDisplayName" = "WijaiKrub";\n"CFBundleName" = "WijaiKrub";\n' > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"
-printf '"CFBundleDisplayName" = "วิจัยครับ";\n"CFBundleName" = "วิจัยครับ";\n' > "$APP/Contents/Resources/th.lproj/InfoPlist.strings"
+printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$NAME" "$NAME" > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"
+printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$THAI_NAME" "$THAI_NAME" > "$APP/Contents/Resources/th.lproj/InfoPlist.strings"
 plutil -lint "$APP/Contents/Resources/en.lproj/InfoPlist.strings" "$APP/Contents/Resources/th.lproj/InfoPlist.strings"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 

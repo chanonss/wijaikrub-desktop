@@ -355,7 +355,8 @@ workspace_ui <- function() {
     # Receives a project/template chosen via File > Open (kept after the data upload control in the DOM).
     div(style = "display:none", `aria-hidden` = "true",
       fileInput("project_file", "โครงการ", accept = c(".wijai", ".wijai-template", ".zip", ".json"))),
-    tags$footer(class = "workspace-statusbar", span("WijaiKrub — วิจัยครับ", span(class = "workspace-version", paste("เวอร์ชัน", HET_ANALYTICS_DISPLAY_VERSION))),
+    tags$footer(class = "workspace-statusbar", span("WijaiKrub — วิจัยครับ", span(class = "workspace-version", paste("เวอร์ชัน", HET_ANALYTICS_DISPLAY_VERSION)),
+        if (APP_IS_BETA) tags$a(class = "workspace-beta", href = "https://bugs.kruboffice.app", target = "_blank", rel = "noopener noreferrer", "รุ่นทดสอบ: แจ้งปัญหา")),
       span("ลากเส้นกลางเพื่อปรับความกว้าง · ใช้ปุ่มลูกศรเมื่อเลือกเส้นแบ่ง"), textOutput("workspace_status", inline = TRUE)))
 }
 

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -16,6 +17,10 @@ namespace WijaiKrubDesktop;
 
 internal static class Program
 {
+    // "WijaiKrub Beta" in a beta build (see the .csproj), which is installed beside the normal app.
+    internal static readonly string AppName =
+        typeof(Program).Assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? "WijaiKrub";
+
     [STAThread]
     static void Main()
     {
@@ -34,7 +39,7 @@ internal sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "WijaiKrub — วิจัยครับ";
+        Text = $"{Program.AppName} — วิจัยครับ";
         AutoScaleMode = AutoScaleMode.None;   // sizes are scaled in FitToScreen
         StartPosition = FormStartPosition.Manual;
 
@@ -67,7 +72,7 @@ internal sealed class MainForm : Form
         var appDir = LocateAppDirectory();
         if (appDir is null)
         {
-            MessageBox.Show("ไม่พบโฟลเดอร์ app ของ WijaiKrub", "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("ไม่พบโฟลเดอร์ app ของ WijaiKrub", Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
             return;
         }
@@ -77,17 +82,27 @@ internal sealed class MainForm : Form
         {
             MessageBox.Show(
                 "ไม่พบโปรแกรม R บนเครื่องนี้\nกรุณาติดตั้ง R (4.2 ขึ้นไป) จาก https://cran.r-project.org แล้วเปิด WijaiKrub ใหม่อีกครั้ง",
-                "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
             return;
         }
 
         var userDataFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "WijaiKrub", "WebView2");
+            Program.AppName, "WebView2");
         Directory.CreateDirectory(userDataFolder);
         var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
         await _webView.EnsureCoreWebView2Async(env);
+
+        // Web links open in the user's own browser; pages and downloads of the app itself stay here.
+        _webView.CoreWebView2.NewWindowRequested += (_, ev) =>
+        {
+            if (!Uri.TryCreate(ev.Uri, UriKind.Absolute, out var link) || link.IsLoopback
+                || (link.Scheme != Uri.UriSchemeHttps && link.Scheme != Uri.UriSchemeHttp)) return;
+            ev.Handled = true;
+            try { Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
+            catch { /* no browser is set */ }
+        };
 
         ShowSplash(appDir);
 
@@ -101,7 +116,7 @@ internal sealed class MainForm : Form
         {
             var tail = _rLogs.ToString();
             if (tail.Length > 800) tail = tail.Substring(tail.Length - 800);
-            MessageBox.Show($"เริ่มเครื่องมือวิเคราะห์ R ไม่สำเร็จ\n\n{tail}", "WijaiKrub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"เริ่มเครื่องมือวิเคราะห์ R ไม่สำเร็จ\n\n{tail}", Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
             return;
         }
@@ -121,7 +136,7 @@ internal sealed class MainForm : Form
             background:linear-gradient(160deg,#faf7ff,#f1eafc); font-family:'Segoe UI',sans-serif; color:#2d1b4e; user-select:none; }}
           img {{ width:92px; height:92px; border-radius:20px; box-shadow:0 10px 26px rgba(91,38,176,.22); }}
           h1 {{ margin:0; font-size:22px; }} p {{ margin:0; font-size:13.5px; color:#5b4b78; }}
-        </style></head><body>{imgTag}<h1>WijaiKrub — วิจัยครับ</h1><p>กำลังเตรียมเครื่องมือวิเคราะห์สถิติ R…</p></body></html>";
+        </style></head><body>{imgTag}<h1>{Program.AppName} — วิจัยครับ</h1><p>กำลังเตรียมเครื่องมือวิเคราะห์สถิติ R…</p></body></html>";
         _webView.NavigateToString(html);
     }
 

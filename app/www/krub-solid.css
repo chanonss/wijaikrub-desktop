@@ -88,6 +88,7 @@ details.krub-opt-box[open]>summary{border-bottom:1px solid var(--L1)!important}
 .krub-m-badge{border-radius:2px!important}
 .workspace-statusbar{height:26px!important;background:var(--strip)!important;border-top:1px solid var(--L1)!important;color:var(--tx)!important}
 .workspace-statusbar *{color:var(--tx2)!important}
+.workspace-statusbar .workspace-beta{margin-left:10px;color:#5b26b0!important;font-weight:600;text-decoration:underline}
 .krub-mini-btn.btn{border-radius:3px!important;padding:3px 9px!important}
 .variable-values .variable-chip:only-child,.variable-target[data-multiple="false"] .variable-chip{border-bottom:0!important}
 .variable-values{min-height:30px!important}

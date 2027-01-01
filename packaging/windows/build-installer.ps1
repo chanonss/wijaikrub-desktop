@@ -1,6 +1,6 @@
 # Build WijaiKrub Windows x64 installer (requires a .NET SDK, R 4.2+, and Inno Setup 6)
 param(
-    [string]$Version = "0.1.1",
+    [string]$Version = "0.2.0-beta.1",
     [string]$RHome = ""
 )
 $ErrorActionPreference = "Stop"
@@ -12,14 +12,15 @@ New-Item -ItemType Directory -Path $Stage | Out-Null
 
 Write-Host "==> Publishing Windows WebView2 launcher"
 dotnet publish "$Root\windows\WijaiKrubDesktop.csproj" `
-    -c Release -o $Stage
+    -c Release -o $Stage "-p:Version=$Version"
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 # Only our program and WebView2 (BSD-3-Clause) may be here: Windows already contains .NET Framework 4.8.
 $Allowed = '^(WijaiKrub\.(exe|exe\.config|pdb)|Microsoft\.Web\.WebView2\..+|WebView2Loader\.dll)$'
 $Extra = Get-ChildItem -Recurse -File $Stage | Where-Object { $_.Name -notmatch $Allowed }
 if ($Extra) { throw "Unexpected files in the launcher output: $($Extra.Name -join ', ')" }
 
-Copy-Item "$Root\assets\app-icon\WijaiKrub.ico" "$Stage\WijaiKrub.ico"
+$Icon = if ($Version -like "*-beta.*") { "WijaiKrub-beta.ico" } else { "WijaiKrub.ico" }
+Copy-Item "$Root\assets\app-icon\$Icon" "$Stage\WijaiKrub.ico"
 Copy-Item "$Root\LICENSE", "$Root\THIRD-PARTY-NOTICES.md", "$Root\USER-AGREEMENT.md" $Stage
 
 Write-Host "==> Copying R Shiny app & local R-library"
@@ -51,4 +52,5 @@ New-Item -ItemType Directory -Force -Path "$Root\dist" | Out-Null
 $Iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
 if (-not $Iscc) { $Iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
 & $Iscc "/DMyAppVersion=$Version" "$Root\packaging\windows\wijaikrub.iss"
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 Write-Host "==> Done: $Root\dist\WijaiKrub-$Version-windows-x64-setup.exe"

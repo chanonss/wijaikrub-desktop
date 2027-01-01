@@ -2,6 +2,10 @@ import Cocoa
 import WebKit
 import Darwin
 
+/// The beta is a separate app (packaging/macos/local-app.sh), so its windows say so.
+let isBeta = Bundle.main.bundleIdentifier?.hasSuffix(".beta") == true
+let appName = isBeta ? "WijaiKrub Beta" : "WijaiKrub"
+
 /// Remembers the last press, so the page can ask for the window to follow it (`performDrag`).
 final class PageView: WKWebView {
     private(set) var lastMouseDown: NSEvent?
@@ -99,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             backing: .buffered,
             defer: false
         )
-        window.title = "WijaiKrub — วิจัยครับ"
+        window.title = "\(appName) — วิจัยครับ"
         // One bar, as in the other KrubOffice apps: the page's top bar is the title bar.
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -208,10 +212,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // App menu
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
-        let appMenu = NSMenu(title: "WijaiKrub")
-        appMenu.addItem(withTitle: "ซ่อน WijaiKrub", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let appMenu = NSMenu(title: appName)
+        appMenu.addItem(withTitle: "ซ่อน \(appName)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "ออกจาก WijaiKrub", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "ออกจาก \(appName)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         // Edit menu (enables Cmd+C/V/X/A/Z inside WKWebView)
@@ -315,7 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         </head>
         <body>
           \(imgTag)
-          <h1>WijaiKrub — วิจัยครับ</h1>
+          <h1>\(appName) — วิจัยครับ</h1>
           <p>กำลังเตรียมเครื่องมือวิเคราะห์สถิติ R…</p>
           <div class="bar"></div>
         </body>
@@ -520,7 +524,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         completionHandler: @escaping () -> Void
     ) {
         let alert = NSAlert()
-        alert.messageText = "WijaiKrub"
+        alert.messageText = appName
         alert.informativeText = message
         alert.addButton(withTitle: "ตกลง")
         alert.beginSheetModal(for: window) { _ in completionHandler() }
@@ -533,7 +537,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         completionHandler: @escaping (Bool) -> Void
     ) {
         let alert = NSAlert()
-        alert.messageText = "WijaiKrub"
+        alert.messageText = appName
         alert.informativeText = message
         alert.addButton(withTitle: "ตกลง")
         alert.addButton(withTitle: "ยกเลิก")

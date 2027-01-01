@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- build-installer.ps1 passes the version from app/DESCRIPTION. "-beta." makes the separate app WijaiKrub Beta. -->
+    <Version>0.2.0-beta.1</Version>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
@@ -8,9 +10,11 @@
     <Nullable>enable</Nullable>
     <AssemblyName>WijaiKrub</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\assets\app-icon\WijaiKrub.ico</ApplicationIcon>
-    <Version>0.1.1</Version>
+    <AppIconName>WijaiKrub</AppIconName>
+    <AppIconName Condition="$(Version.Contains('-beta.'))">WijaiKrub-beta</AppIconName>
+    <ApplicationIcon>..\assets\app-icon\$(AppIconName).ico</ApplicationIcon>
     <Product>WijaiKrub</Product>
+    <Product Condition="$(Version.Contains('-beta.'))">WijaiKrub Beta</Product>
     <Company>KrubOffice</Company>
     <Description>WijaiKrub (วิจัยครับ) — Statistical Analysis for Research</Description>
   </PropertyGroup>

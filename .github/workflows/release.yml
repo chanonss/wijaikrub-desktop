@@ -79,6 +79,17 @@ jobs:
           security delete-keychain "$MACOS_KEYCHAIN" || true
           rm -rf "$(dirname "$MACOS_KEYCHAIN")" || true
 
+      - name: Install and start the app
+        run: bash packaging/macos/smoke-test.sh dist/*.dmg
+
+      - name: Upload screenshot of the running app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-smoke-test
+          path: dist/smoke-test.png
+          if-no-files-found: ignore
+
       - name: Upload macOS .dmg artifact
         uses: actions/upload-artifact@v4
         with:
@@ -119,9 +130,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.1.0 --repo $env:GITHUB_REPOSITORY --pattern "*windows*.exe" --dir previous
+          $setup = (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName
+          $beta = $setup -like "*-beta.*"
+          # A normal version must update 0.1.0; a beta must install beside the normal app.
+          $tag = if ($beta) { "v0.1.1" } else { "v0.1.0" }
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern "*windows*.exe" --dir previous
           if ($LASTEXITCODE) { exit 1 }
-          .\packaging\windows\smoke-test.ps1 -Setup (Get-ChildItem dist\*.exe | Select-Object -First 1).FullName -Previous (Get-ChildItem previous\*.exe | Select-Object -First 1).FullName
+          $old = (Get-ChildItem previous\*.exe | Select-Object -First 1).FullName
+          if ($beta) { .\packaging\windows\smoke-test.ps1 -Setup $setup -Beside $old }
+          else { .\packaging\windows\smoke-test.ps1 -Setup $setup -Previous $old }
 
       - name: Upload screenshot of the running app
         if: always()
@@ -159,6 +176,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A beta (v0.2.0-beta.1) is published as a pre-release: "latest" stays on the normal version.
+      - id: kind
+        run: |
+          version="$(awk -F': *' '/^Version:/{print $2; exit}' app/DESCRIPTION | tr -d '\r')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then echo "The tag $GITHUB_REF_NAME is not the version in app/DESCRIPTION ($version)"; exit 1; fi
+          case "$version" in
+            *-beta.*) { echo beta=true; echo name="WijaiKrub Beta"; echo notes=packaging/release-notes-beta-th.md; } >> "$GITHUB_OUTPUT" ;;
+            *) { echo beta=false; echo name="WijaiKrub"; echo notes=packaging/release-notes-th.md; } >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -170,7 +197,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "WijaiKrub (วิจัยครับ) ${{ github.ref_name }}"
-          body_path: packaging/release-notes-th.md
+          name: "${{ steps.kind.outputs.name }} (วิจัยครับ) ${{ github.ref_name }}"
+          body_path: ${{ steps.kind.outputs.notes }}
+          prerelease: ${{ steps.kind.outputs.beta }}
+          make_latest: ${{ steps.kind.outputs.beta == 'true' && 'false' || 'true' }}
           files: artifacts/*
           fail_on_unmatched_files: true
