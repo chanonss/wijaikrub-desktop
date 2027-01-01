@@ -54,6 +54,8 @@ jobs:
       # Stops the release when a number in an example's interpretation is not the one the app computes.
       - name: Check the examples against the app
         working-directory: app
+        env:
+          LC_ALL: en_US.UTF-8
         run: Rscript ../tests/examples.R
 
       - name: Import Apple Developer ID certificate
