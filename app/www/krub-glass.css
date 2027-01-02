@@ -994,48 +994,6 @@ details.krub-opt-box[open] > summary::after { transform: rotate(180deg); }
   line-height: 1.2 !important;
   border-radius: 7px !important;
 }
-.krub-var-table-wrap {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-  background: #FFFFFF;
-}
-.krub-var-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-.krub-var-table thead th {
-  text-align: left;
-  padding: 7px 9px;
-  background: #F6F8FB;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 600;
-  border-bottom: 1px solid var(--line);
-}
-.krub-var-table tbody td {
-  padding: 7px 9px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: middle;
-}
-.krub-var-table tbody tr:last-child td { border-bottom: none; }
-.krub-var-table tbody tr:hover td { background: #F8FAFC; }
-.krub-var-detail { color: var(--ink-muted); font-size: 12px; }
-.krub-var-act { text-align: right; white-space: nowrap; }
-.krub-m-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.krub-m-badge.m-nom { background: rgba(234, 88, 12, 0.10); color: #C2410C; }
-.krub-m-badge.m-ord { background: rgba(13, 148, 136, 0.10); color: #0F766E; }
-.krub-m-badge.m-con { background: rgba(37, 99, 235, 0.10); color: #1D4ED8; }
-.krub-m-badge.m-fx  { background: rgba(124, 58, 237, 0.11); color: #6D28D9; }
 .krub-filter-chip {
   display: inline-flex;
   align-items: center;

@@ -175,7 +175,7 @@ workspace_ui <- function() {
       div(class = "krub-capsule", `data-ribbon-group` = "variables", hidden = NA,
         actionButton("open_var_setup",
           tagList(span(class = "krub-cap-icon krub-hue-purple", ui_icon("settings-sliders")), span("ตั้งค่าตัวแปร")),
-          class = "krub-cap-btn"),
+          class = "krub-cap-btn", `data-open-left-tab` = "variables"),
         actionButton("open_var_compute",
           tagList(span(class = "krub-cap-icon krub-hue-blue", ui_icon("calculator")), span("คำนวณตัวแปร")),
           class = "krub-cap-btn"),
@@ -305,7 +305,8 @@ workspace_ui <- function() {
           ),
         tags$section(class = "workspace-pane variables-pane", id = "variables-pane", role = "tabpanel",
           `aria-labelledby` = "workspace-variables-tab", hidden = NA,
-          div(class = "workspace-pane-body variables-body", uiOutput("variables_panel"))),
+          div(class = "workspace-pane-body variables-body",
+            div(class = "krub-var-layout", uiOutput("variables_panel", class = "krub-var-side"), uiOutput("variable_settings", class = "krub-var-settings")))),
         tags$section(class = "workspace-pane preview-pane", id = "preview-pane", role = "tabpanel",
           `aria-labelledby` = "workspace-preview-tab", hidden = NA,
           div(class = "workspace-pane-body preview-body",
@@ -480,5 +481,73 @@ posthoc_control <- function() {
       div(class = "krub-opt-body krub-circle-group",
         checkboxInput("anova_report_table", "ตารางสถิติเชิงพรรณนา / รายงาน (Mean ± S.D. พร้อมอักษรกำกับ)", FALSE),
         p(class = "file-hint", "ค่าเริ่มต้นจะแสดงเฉพาะตาราง ANOVA · ติ๊กเลือกเมื่อต้องการตาราง Mean ± S.D. เพิ่มเติมในรายงานและไฟล์ Word/PDF")))
+  )
+}
+
+# ---- Variable settings panel ----
+measure_icon <- function(measure) {
+  shape <- switch(measure,
+    ordinal = '<path d="M3 25v-6h7v-6h7V7h8v18z"/>',
+    continuous = '<path d="M3 19h22M5 15v8M14 15v8M23 15v8M18 11v8"/><circle cx="18" cy="8" r="3"/>',
+    id = '<path d="M3 6h22v16H3z"/><circle cx="9" cy="12" r="2.5"/><path d="M6 18h6M16 11h6M16 16h6"/>',
+    '<circle cx="8" cy="9" r="4"/><path d="M18 4h7v8h-7zM14 16l6 9H8z"/>')
+  HTML(paste0('<svg class="krub-measure-icon" viewBox="0 0 28 28" aria-hidden="true">', shape, '</svg>'))
+}
+VARIABLE_LEVELS_SHOWN <- 40L
+variable_settings_panel <- function(name, bundle, prep, raw, all_levels = FALSE, saved = FALSE) {
+  cfg <- variable_settings(prep, bundle, name)
+  meta <- bundle$meta[[name]]
+  measure <- meta$measure
+  values <- variable_source(prep, bundle, raw, name)
+  lost <- if (identical(measure, "continuous")) not_numbers(drop_missing(values, cfg$missing)) else 0L
+  field <- function(id, kind, label, value, ...) div(class = "krub-vs-field", tags$label(`for` = id, label),
+    tags$input(id = id, type = "text", class = "form-control", value = value, `data-var-field` = kind, `data-saved` = value, autocomplete = "off", ...))
+  types <- lapply(names(MEASURE_TYPES), function(type) {
+    words <- MEASURE_TYPES[[type]]
+    tags$button(type = "button", id = paste0("vs_type_", type), class = "krub-vs-type", `data-var-measure` = type,
+      `aria-pressed` = if (identical(type, measure)) "true" else "false",
+      measure_icon(type), strong(paste0(words[1], " (", words[2], ")")), tags$small(words[3]))
+  })
+  levels_ui <- if (measure %in% c("nominal", "ordinal")) {
+    rows <- variable_levels(values, cfg)
+    n <- nrow(rows)
+    if (n > VARIABLE_LEVELS_SHOWN && !all_levels) div(class = "krub-vs-many",
+      p(paste0("มีค่าต่างกัน ", n, " ค่า ซึ่งมากสำหรับการแบ่งกลุ่ม ตัวแปรนี้อาจเป็นตัวเลขที่วัดได้หรือรหัส")),
+      tags$button(type = "button", class = "btn btn-quiet krub-mini-btn", `data-var-all` = "", "แสดงทุกค่า"))
+    else if (n) tagList(
+      h4(if (measure == "ordinal") "เรียงจากน้อยไปมาก" else "กลุ่มในตัวแปรนี้"),
+      div(class = "krub-vs-level krub-vs-level-head", `aria-hidden` = "true", span(), span("ค่าในไฟล์"), span("ป้ายชื่อที่แสดง")),
+      lapply(seq_len(n), function(i) {
+        value <- rows$value[i]
+        fixed <- grepl("=", value, fixed = TRUE)
+        div(class = "krub-vs-level", `data-level` = value,
+          span(class = "krub-vs-number", i),
+          span(class = "krub-vs-value", value, if (!rows$present[i]) tags$small("ไม่มีในข้อมูล")),
+          tags$input(id = paste0("vs_label_", i), type = "text", class = "form-control", value = rows$label[i], placeholder = value,
+            `data-var-field` = "label", `data-saved` = rows$label[i], `aria-label` = paste("ป้ายชื่อของ", value), autocomplete = "off",
+            disabled = if (fixed) NA, title = if (fixed) "ตั้งป้ายชื่อให้ค่าที่มีเครื่องหมาย = ไม่ได้"),
+          tags$button(type = "button", id = paste0("vs_up_", i), class = "krub-vs-move", `data-var-move` = "up",
+            `aria-label` = paste("เลื่อน", value, "ขึ้น"), disabled = if (i == 1L) NA, "↑"),
+          tags$button(type = "button", id = paste0("vs_down_", i), class = "krub-vs-move", `data-var-move` = "down",
+            `aria-label` = paste("เลื่อน", value, "ลง"), disabled = if (i == n) NA, "↓"))
+      }),
+      p(class = "krub-vs-hint", "ตารางและกราฟจะเรียงตามนี้ ค่าที่ใช้ป้ายชื่อเดียวกันจะรวมเป็นกลุ่มเดียว"))
+  }
+  div(class = "krub-vs", id = "variable-form", `data-variable` = name,
+    `data-taken` = as.character(jsonlite::toJSON(reserved_variable_names(prep, bundle, except = name))),
+    div(class = "krub-vs-head", h3(id = "vs_title", name),
+      span(id = "vs_status", role = "status", if (saved) "บันทึกแล้ว" else "บันทึกให้ทันที")),
+    div(class = "krub-vs-body",
+      field("vs_name", "name", "ชื่อตัวแปร", name, `aria-describedby` = "vs_name_problem"),
+      p(id = "vs_name_problem", class = "krub-vs-warning", role = "alert", hidden = NA),
+      if (!is.null(meta$formula)) p(class = "krub-vs-hint", paste("สูตร:", meta$formula)),
+      h4(id = "vs_type_title", "ตัวแปรนี้เป็นข้อมูลแบบไหน"),
+      div(class = "krub-vs-types", role = "group", `aria-labelledby` = "vs_type_title", types),
+      if (lost) p(class = "krub-vs-warning", paste0("มี ", lost, " คำตอบที่ไม่ใช่ตัวเลข จะถูกนับเป็นไม่ได้ตอบ ถ้าไม่ถูกต้องให้เลือกชนิดอื่น")),
+      levels_ui,
+      tags$details(class = "krub-opt-box krub-vs-more", id = "vs_more", tags$summary("ตั้งค่าเพิ่มเติม"),
+        div(field("vs_missing", "missing", "ค่าที่ถือว่าไม่ได้ตอบ (คั่นด้วยจุลภาค)", cfg$missing %||% "", placeholder = "เช่น 99, ไม่ระบุ"),
+          field("vs_description", "description", "คำอธิบาย", cfg$description %||% "", placeholder = "เช่น คำถามข้อ 1 ในแบบสอบถาม"),
+          tags$button(type = "button", class = "btn btn-quiet krub-vs-delete", `data-var-delete` = "", "ลบตัวแปรนี้"))))
   )
 }

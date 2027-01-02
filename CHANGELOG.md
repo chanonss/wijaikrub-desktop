@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Variables
+- The settings of a variable open beside the list instead of in a window over it, and every change is saved at once. The measure type is chosen from four buttons with an explanation and examples; levels are put in order with up and down buttons and labelled in a field each, without typing "1 = ชาย". A name that is taken is pointed out while it is typed.
+- Groups with labels keep the order of their codes in tables. Worded labels no longer empty a variable that is set to continuous.
+- A name that is already taken now opens a pop-up, with a free name to use instead. Before, renaming to a taken name was ignored without a word, and a computed or transformed variable replaced the existing column.
+- Renaming a variable keeps the formulas, transforms and filters that use it. Computed and transformed variables can be renamed and given a measure type too, and deleting one frees its name.
+- Project files (.wijai) keep the variable settings: measure types, level order, labels, missing values, formulas and filters. Columns deleted in the app are left out of the file unless a formula or filter needs them. A project can be saved before a method is chosen. Projects with variable settings need this version or later to open.
+- Saving as .csv says so when measure types or level order would be lost, because a .csv file has no place for them.
+- Mann-Whitney, Wilcoxon, Kruskal-Wallis and Friedman accept ordinal variables. Worded levels are ranked in their set order, and the note says which number stands for which level.
+- Ordinal levels that are numbers sort as numbers (2 before 10).
+- Formulas and filters accept calculation functions only, so a project file from someone else cannot run other code.
+- `tests/variables.R` checks all of this.
+
 ### About page
 - New section **ที่ปรึกษาด้านสถิติ (Statistical Advisors)** thanks the volunteers who help check the statistical methods and reports. Names are listed in `STATISTICAL_ADVISORS` in `app/R/about.R`.
 
