@@ -91,6 +91,7 @@ add_assumptions <- function(result, data, method, settings, shapiro = FALSE, lev
       paste0("ค่าคลาดเคลื่อน (ค่าแต่ละตัวลบค่าเฉลี่ยของกลุ่มตัวเอง) ", if (method == "independent") "รวมทั้งสองกลุ่ม" else "รวมทุกกลุ่ม"))),
     about(which_names("shapiro", function(r) r$p <= HET_ANALYTICS_ALPHA && r$n < ASSUMPTION_LARGE), switch(method,
       one_sample = "ผิดจากการแจกแจงปกติ ควรดู Q-Q plot และแปลผลด้วยความระมัดระวัง",
+      if (isTRUE(settings$mann_whitney)) "ผิดจากการแจกแจงปกติ ควรอ่านผลของ Mann-Whitney U" else
       paste0("ผิดจากการแจกแจงปกติ พิจารณาใช้ ", switch(method, independent = "Mann-Whitney U test", paired = "Wilcoxon signed-rank test",
         anova = "Kruskal-Wallis test", rcbd = "Friedman test"), " แทน"))),
     about(which_names("shapiro", function(r) r$p <= HET_ANALYTICS_ALPHA && r$n >= ASSUMPTION_LARGE),
@@ -100,11 +101,12 @@ add_assumptions <- function(result, data, method, settings, shapiro = FALSE, lev
     about(which_names("shapiro", function(r) identical(r$problem, "many")), "Shapiro-Wilk ใช้ได้กับข้อมูลไม่เกิน 5,000 ค่า ให้ตัดสินจาก Q-Q plot"))
   notes <- c(notes, if (levene) about(which_names("levene", function(r) r$p <= HET_ANALYTICS_ALPHA),
     if (method == "anova") "ความแปรปรวนไม่เท่ากัน ควรแปลผล F และการเทียบรายคู่ด้วยความระมัดระวัง" else
-    if (isTRUE(settings$var_equal)) "ความแปรปรวนไม่เท่ากัน ควรปิดตัวเลือก Student's t-test เพื่อใช้ Welch's t-test" else
-      "ความแปรปรวนไม่เท่ากัน แต่ผลที่แสดงใช้ Welch's t-test ซึ่งรองรับกรณีนี้อยู่แล้ว"))
+    if (isTRUE(settings$student) && isTRUE(settings$welch)) "ความแปรปรวนไม่เท่ากัน ควรอ่านผลของ Welch's t-test" else
+    if (isTRUE(settings$student)) "ความแปรปรวนไม่เท่ากัน ควรใช้ Welch's t-test แทน Student's t-test" else
+    if (isTRUE(settings$welch)) "ความแปรปรวนไม่เท่ากัน แต่ผลที่แสดงใช้ Welch's t-test ซึ่งรองรับกรณีนี้อยู่แล้ว" else "ความแปรปรวนไม่เท่ากัน"))
   if (qq_plot) {
     series <- lapply(checks, `[[`, "values")
-    result$report_plots <- assumption_qq_plots(series, if (method %in% c("one_sample", "paired")) "ค่ามาตรฐาน (z)" else "Standardized residual")
+    result$report_plots <- c(result$report_plots, assumption_qq_plots(series, if (method %in% c("one_sample", "paired")) "ค่ามาตรฐาน (z)" else "Standardized residual"))
     notes <- c(notes, assumption_qq_note(series))
   }
   result$note <- paste(c(result$note[nzchar(result$note)], notes), collapse = "\n")

@@ -10,6 +10,7 @@ source_utf8(file.path("R", "reliability.R"))
 source_utf8(file.path("R", "pca.R"))
 source_utf8(file.path("R", "crosstab.R"))
 source_utf8(file.path("R", "nonparametric.R"))
+source_utf8(file.path("R", "independent.R"))
 source_utf8(file.path("R", "regression.R"))
 source_utf8(file.path("R", "assumptions.R"))
 source_utf8(file.path("R", "plots.R"))
@@ -941,19 +942,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         variable_picker(data,
           variable_target("outcomes", "ตัวแปรตาม · หลายตัวได้", numeric_columns, multiple = TRUE),
           variable_target("group", "ตัวแปรกลุ่ม (2 กลุ่ม)", columns)),
-        tags$details(class = "krub-opt-box",
-          tags$summary("การทดสอบและสมมติฐาน (Tests & Hypothesis)"),
-          div(class = "krub-opt-body",
-            div(class = "krub-subgrid",
-              div(class = "krub-subgroup krub-circle-group",
-                div(class = "krub-subgroup-title", "วิธีทดสอบ"),
-                checkboxInput("var_equal", "สมมติความแปรปรวนเท่ากัน (Student's t-test)", FALSE)),
-              div(class = "krub-subgroup",
-                div(class = "krub-subgroup-title", "สมมติฐานทางเลือก"),
-                radioButtons("alternative", NULL,
-                  c("กลุ่ม 1 ≠ กลุ่ม 2" = "two.sided", "กลุ่ม 1 > กลุ่ม 2" = "greater", "กลุ่ม 1 < กลุ่ม 2" = "less")))))),
-        assumption_control(levene = TRUE),
-        cohens_d_control()),
+        independent_control()),
       paired = tagList(numeric_hint,
         variable_picker(data,
           variable_target("paired_first", "ตัวแปรครั้งที่ 1", numeric_columns),
@@ -1552,6 +1541,13 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       list(factors = as.character(unlist(parameters$factors)), interactions = as.character(unlist(parameters$interactions)))
   }
 
+  output$tt_group_names <- renderUI({
+    req(authorized())
+    if (is.null(current_file()) || selected_method() != "independent") return(NULL)
+    data <- tryCatch(uploaded_data(), error = function(error) NULL)
+    if (is.null(data)) return(NULL)
+    independent_group_names(data, input$group)
+  })
   output$frequency_numeric_controls <- renderUI({
     req(authorized())
     if (is.null(current_file()) || selected_method() != "frequency") return(NULL)
@@ -2142,7 +2138,7 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
       filename = function() paste0("WijaiKrub-pca-", kind, "-", Sys.Date(), ".png"),
       content = function(file) pca_plot_png(pca_plot(), file))
   })
-  for (index in seq_len(REPORT_MAX_PLOTS)) local({
+  for (index in seq_len(2L * REPORT_MAX_PLOTS)) local({  # the independent t-test can have two per variable
     k <- index
     report_plot <- function() {
       result <- analysis_result()
@@ -2276,8 +2272,8 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     req(authorized())
     method <- selected_method()
     if (!nzchar(method)) return(NULL)
-    # PCA and the penalty analysis describe the options really used once there is a result.
-    result <- if (method %in% c("pca", "penalty")) analysis_result()
+    # These describe the options really used once there is a result.
+    result <- if (method %in% c("pca", "penalty", "independent")) analysis_result()
     text <- if (identical(result$method, method)) result$methodology else METHODOLOGY[[method]]
     div(class = "methodology-copy", p(text))
   })
