@@ -59,6 +59,7 @@ jobs:
         run: |
           Rscript ../tests/examples.R
           Rscript ../tests/independent.R
+          Rscript ../tests/variables.R
 
       - name: Import Apple Developer ID certificate
         env:

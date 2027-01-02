@@ -6,7 +6,9 @@
 
 PROJECT_FORMAT <- "wijaikrub-project"
 PROJECT_LEGACY_FORMATS <- c("wijaikrub-project", "hetsap-project")
-PROJECT_FORMAT_VERSION <- 1L
+# Version 2 adds the settings of the variables and projects without a method. Files that need neither are
+# still written as version 1, which earlier versions of the app can open.
+PROJECT_FORMAT_VERSION <- 2L
 PROJECT_MAX_BYTES <- 60 * 1024^2
 
 # Input ids of each method, in the same order as analysis_parameters(). Used to restore settings.
@@ -207,16 +209,92 @@ project_inputs <- function(method, parameters, plot_size = NULL) {
   inputs
 }
 
-project_snapshot <- function(method, parameters, caption, digits, plot_size, data = NULL, data_name = NULL) {
-  list(
-    format = PROJECT_FORMAT, format_version = PROJECT_FORMAT_VERSION,
+project_snapshot <- function(method, parameters, caption, digits, plot_size, data = NULL, data_name = NULL, prep = NULL) {
+  has_prep <- !is.null(prep) && !identical(prep, empty_data_prep())
+  snapshot <- list(
+    format = PROJECT_FORMAT, format_version = if (has_prep || !nzchar(method)) PROJECT_FORMAT_VERSION else 1L,
     app_version = HET_ANALYTICS_VERSION, saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
-    method = method, method_label = unname(METHOD_LABELS[[method]]),
+    method = method, method_label = if (nzchar(method)) unname(METHOD_LABELS[[method]]) else "",
     parameters = lapply(parameters, function(x) if (is.null(x)) NULL else if (is.list(x)) x else as.list(x)),
     caption = caption %||% "", digits = digits, plot_size = plot_size,
     data_name = data_name,
     columns = if (!is.null(data)) lapply(data, function(x) if (is.numeric(x)) "numeric" else "character") else NULL)
+  if (has_prep) snapshot$variables <- project_pack_prep(prep)
+  snapshot
 }
+
+# The data as imported plus the settings, so that everything can still be changed after reopening.
+# Columns the user deleted are left out of the file, unless a formula or filter still needs them.
+project_data_to_save <- function(raw, prep) {
+  if (!length(prep$deleted)) return(list(data = raw, prep = prep))
+  bundle <- apply_data_prep(raw, utils::modifyList(prep, list(deleted = NULL)))
+  needed <- prep_references(prep)
+  for (name in prep$deleted) {
+    meta <- bundle$meta[[name]]
+    if (is.null(meta) || !identical(meta$origin, "data")) next
+    if (any(c(name, names(bundle$aliases)[bundle$aliases == name]) %in% needed)) next
+    raw[[meta$orig_name]] <- NULL
+    prep$setup[[meta$orig_name]] <- NULL
+    prep$deleted <- setdiff(prep$deleted, name)
+  }
+  list(data = raw, prep = prep)
+}
+
+PROJECT_SETUP_FIELDS <- c("rename", "measure", "dtype", "missing", "description", "labels", "level_order")
+project_pack_prep <- function(prep) {
+  setup <- lapply(names(prep$setup), function(name) {
+    cfg <- prep$setup[[name]]
+    c(list(column = name), cfg[intersect(PROJECT_SETUP_FIELDS, names(cfg))], list(aliases = as.list(cfg$aliases)))
+  })
+  derived <- function(items) unname(lapply(items, function(item) { item$aliases <- as.list(item$aliases); item }))
+  list(setup = setup, computed = derived(prep$computed), transforms = derived(prep$transforms),
+    filters = unname(prep$filters), deleted = as.list(prep$deleted))
+}
+# Only known fields, as text. Formulas are checked against the allowed functions (see formula_expression).
+project_clean_prep <- function(variables, columns) {
+  prep <- empty_data_prep()
+  if (is.null(variables)) return(prep)
+  broken <- function() stop("ไฟล์โครงการไม่ถูกต้อง: อ่านการตั้งค่าตัวแปรไม่ได้", call. = FALSE)
+  if (!is.list(variables)) broken()
+  text <- function(value) {
+    if (is.null(value)) return("")
+    if (!is.character(value) || length(value) != 1L || is.na(value) || nchar(value) > 200000L) broken()
+    value
+  }
+  texts <- function(values) vapply(as.list(values), text, "", USE.NAMES = FALSE)
+  items <- function(values) { if (!is.null(values) && (!is.list(values) || length(values) > 5000L || !all(vapply(values, is.list, NA)))) broken(); values }
+  choice <- function(value, allowed) { value <- text(value); if (!value %in% c("", allowed)) broken(); value }
+  settings <- function(x) list(measure = choice(x$measure, c("nominal", "ordinal", "continuous", "id")),
+    dtype = { dtype <- choice(x$dtype, c("auto", "numeric", "text")); if (nzchar(dtype)) dtype else "auto" },
+    missing = text(x$missing), labels = text(x$labels), level_order = text(x$level_order))
+  for (x in items(variables$setup)) {
+    column <- text(x$column)
+    if (!column %in% columns) broken()
+    prep$setup[[column]] <- c(list(rename = text(x$rename), description = text(x$description)), settings(x), list(aliases = texts(x$aliases)))
+  }
+  derived <- function(x) c(list(name = { name <- text(x$name); if (!nzchar(name)) broken(); name }, description = text(x$description)),
+    if (length(x$aliases)) list(aliases = texts(x$aliases)), if (!is.null(x$setup)) list(setup = settings(x$setup)))
+  for (x in items(variables$computed)) {
+    formula_expression(text(x$formula))
+    prep$computed[[length(prep$computed) + 1L]] <- c(derived(x), list(formula = text(x$formula)))
+  }
+  for (x in items(variables$transforms)) prep$transforms[[length(prep$transforms) + 1L]] <- c(derived(x), list(source = text(x$source),
+    mode = choice(x$mode, c("reverse_5", "reverse_7", "reverse_4", "bin", "recode")), spec = text(x$spec)))
+  for (x in items(variables$filters)) {
+    formula_expression(text(x$expr))
+    prep$filters[[length(prep$filters) + 1L]] <- list(expr = text(x$expr), active = isTRUE(x$active))
+  }
+  prep$deleted <- texts(variables$deleted)
+  prep
+}
+
+# TRUE when reopening the data as .csv would not give back the variables as they are set now.
+csv_loses_settings <- function(bundle) any(vapply(names(bundle$full_data), function(name) {
+  values <- bundle$full_data[[name]]
+  text <- as.character(values[!is.na(values)])
+  numbers <- length(text) > 0L && !anyNA(suppressWarnings(as.numeric(text)))
+  is.factor(values) || !identical(bundle$meta[[name]]$measure, if (numbers) "continuous" else "nominal")
+}, logical(1)))
 
 project_write <- function(file, snapshot, data = NULL) {
   json <- jsonlite::toJSON(snapshot, auto_unbox = TRUE, null = "null", na = "null", digits = NA, pretty = TRUE)
@@ -251,9 +329,10 @@ project_validate <- function(meta) {
   if (!is.numeric(meta$format_version) || meta$format_version > PROJECT_FORMAT_VERSION)
     stop("ไฟล์นี้สร้างจาก WijaiKrub เวอร์ชันที่ใหม่กว่า กรุณาอัปเดตแอปก่อนเปิด", call. = FALSE)
   method <- meta$method
-  if (!is.character(method) || length(method) != 1L || !method %in% names(METHOD_LABELS))
+  if (!is.character(method) || length(method) != 1L || !(method %in% names(METHOD_LABELS) ||
+      (identical(method, "") && meta$format_version >= 2L && length(meta$columns))))
     stop("ไฟล์โครงการระบุวิธีวิเคราะห์ที่ไม่รู้จัก", call. = FALSE)
-  allowed <- c(names(project_input_ids(method)), if (identical(method, "penalty")) c("low", "high"),
+  allowed <- if (nzchar(method)) c(names(project_input_ids(method)), if (identical(method, "penalty")) c("low", "high"),
     if (identical(method, "independent")) "var_equal")
   parameters <- list()
   for (name in intersect(names(meta$parameters), allowed)) {
@@ -271,7 +350,7 @@ project_validate <- function(meta) {
     if (length(value) == 1L && is.finite(value)) size[[name]] <- value
   }
   classes <- vapply(meta$columns %||% list(), function(x) if (identical(x, "numeric")) "numeric" else "character", "")
-  list(method = method, parameters = parameters,
+  list(method = method, parameters = parameters, prep = project_clean_prep(meta$variables, names(classes)),
     caption = substr(as.character(meta$caption %||% ""), 1L, 300L),
     digits = digits, plot_size = size, columns = classes,
     data_name = substr(as.character(meta$data_name %||% "project-data.csv"), 1L, 200L),

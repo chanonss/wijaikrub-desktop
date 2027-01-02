@@ -176,6 +176,11 @@ details.krub-opt-box.is-closing>summary::after{transform:none!important}
 .modal-footer,.krub-about-footer{background:var(--band)!important;border-top:1px solid var(--L1)!important}
 .modal-body .form-control,.modal-body .selectize-input{border:1px solid var(--L1)!important;border-radius:0!important;box-shadow:none!important}
 .modal-body label{color:var(--tx)!important}
+.krub-name-alert{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(23,28,38,.35)}
+.krub-name-alert-box{width:min(440px,calc(100vw - 48px));padding:20px;background:#fff;border:1px solid var(--L1);border-top:4px solid #D97706;border-radius:4px;box-shadow:0 6px 20px rgba(23,28,38,.3)}
+.krub-name-alert-box h3{margin:0 0 8px;font-size:17px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}
+.krub-name-alert-box p{margin:0 0 18px;color:var(--tx)}
+.krub-name-alert-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .modal-footer .btn,.krub-about-close.btn{border-radius:4px!important}
 .btn-primary,.run-analysis-btn{background:var(--ac)!important;border:1px solid #42158A!important;border-radius:4px!important;box-shadow:none!important}
 .btn-primary:hover,.run-analysis-btn:hover{background:#4C1D95!important}
