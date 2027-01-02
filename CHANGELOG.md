@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### About page
+- New section **ที่ปรึกษาด้านสถิติ (Statistical Advisors)** thanks the volunteers who help check the statistical methods and reports. Names are listed in `STATISTICAL_ADVISORS` in `app/R/about.R`.
+
 ### Examples with an interpretation
 - New **ตัวอย่าง** button on the หน้าแรก tab (also File > เปิดตัวอย่าง…): one worked example in Thai for each of the 24 methods, chosen by research question. Opening one loads made-up data, fills in the settings and runs the analysis. "ลองกับข้อมูลตัวอย่าง" does the same from a method's settings while no data is open.
 - New **การแปลผล** tab beside the report: research question, whether the method fits, each value and what it means, a paragraph to copy, and cautions. It says so when the example's settings or data were changed (one click puts them back) and when your own data is open.
