@@ -332,6 +332,7 @@ ui <- fluidPage(
     tags$link(rel = "stylesheet", type = "text/css", href = asset_url("krub-glass.css")),
     tags$link(rel = "stylesheet", type = "text/css", href = asset_url("krub-solid.css")),
     tags$script(src = asset_url("workspace.js"), defer = NA),
+    tags$script(src = asset_url("variable-settings.js"), defer = NA),
     tags$script(src = asset_url("variable-picker.js"), defer = NA)
   ),
   div(class = "device-warning", role = "alert",
@@ -546,41 +547,22 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     n_total <- nrow(df)
     n_kept <- sum(bundle$row_mask)
 
+    selected <- var_selected()
     rows <- lapply(names(df), function(nm) {
       m <- meta[[nm]]
       vec <- df[[nm]]
-      badge_cls <- switch(m$origin,
-        computed = "krub-m-badge m-fx",
-        transformed = "krub-m-badge m-fx",
-        switch(m$measure,
-          nominal = "krub-m-badge m-nom",
-          ordinal = "krub-m-badge m-ord",
-          continuous = "krub-m-badge m-con",
-          "krub-m-badge m-nom"))
-      badge_txt <- switch(m$origin,
-        computed = "fx คำนวณ",
-        transformed = "⇄ แปลงค่า",
-        measure_type_label(m$measure))
       detail <- if (nzchar(m$description %||% "")) {
         m$description
       } else if (is.numeric(vec)) {
-        rng <- range(vec, na.rm = TRUE)
+        rng <- if (any(is.finite(vec))) range(vec, na.rm = TRUE) else NA
         if (all(is.finite(rng))) paste0("ช่วง ", format_stat(rng[1], "other"), " – ", format_stat(rng[2], "other")) else "ตัวเลข"
-      } else {
-        lv <- unique(as.character(vec[!is.na(vec)]))
-        paste0(length(lv), " ระดับ")
-      }
-      if (nzchar(m$missing %||% "")) detail <- paste0(detail, " · ค่าสูญหาย: ", m$missing)
-      tags$tr(
-        tags$td(strong(nm)),
-        tags$td(span(class = badge_cls, badge_txt)),
-        tags$td(class = "krub-var-detail", detail),
-        tags$td(class = "krub-var-act",
-          tags$button(type = "button", class = "btn btn-quiet krub-mini-btn",
-            onclick = sprintf("Shiny.setInputValue('edit_var_clicked', %s, {priority:'event'})",
-              jsonlite::toJSON(nm, auto_unbox = TRUE)),
-            "ตั้งค่า"))
-      )
+      } else paste0(length(unique(vec[!is.na(vec)])), " ค่า")
+      made <- switch(m$origin, computed = "คำนวณ · ", transformed = "แปลงค่า · ", "")
+      if (nzchar(m$missing %||% "")) detail <- paste0(detail, " · ไม่ได้ตอบ: ", m$missing)
+      tags$button(type = "button", class = "krub-var-row", `data-var-row` = nm, `aria-pressed` = if (identical(nm, selected)) "true" else "false",
+        measure_icon(m$measure),
+        span(class = "krub-var-name", strong(nm), tags$small(made, detail)),
+        span(class = "krub-var-type", measure_type_label(m$measure)))
     })
 
     tagList(
@@ -593,25 +575,24 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
         div(class = "krub-var-actions",
           actionButton("var_panel_compute", "+ คำนวณ", class = "btn-quiet krub-mini-btn"),
           actionButton("var_panel_transform", "⇄ แปลงค่า", class = "btn-quiet krub-mini-btn"),
-          actionButton("var_panel_filter", "กรองแถว", class = "btn-quiet krub-mini-btn"))
+          actionButton("var_panel_filter", "กรองแถว", class = "btn-quiet krub-mini-btn"),
+          tags$button(type = "button", class = "btn btn-quiet krub-mini-btn", `data-quick-click` = "undo_data_prep",
+            disabled = if (!length(prep_undo_stack())) NA, "เลิกทำ"))
       ),
       if (length(bundle$filter_errors))
         div(class = "file-warning", strong("ข้อผิดพลาดในตัวกรอง"), p(paste(bundle$filter_errors, collapse = "; "))),
-      div(class = "krub-var-table-wrap",
-        tags$table(class = "krub-var-table",
-          tags$thead(tags$tr(tags$th("ตัวแปร"), tags$th("ชนิด"), tags$th("รายละเอียด"), tags$th(""))),
-          tags$tbody(rows)))
+      div(class = "krub-var-list", role = "group", `aria-label` = "รายการตัวแปร", rows)
     )
   })
 
-  # A pop-up over the open form when a name is taken. What was typed stays in the form.
-  name_available <- function(field, name, except = NULL) {
+  # A pop-up when a name is taken. What was typed stays in the field.
+  name_available <- function(field, name, except = NULL, over = "#shiny-modal") {
     bundle <- prepared_bundle()
     problem <- variable_name_problem(name, data_prep(), bundle, except)
     if (!nzchar(problem)) return(TRUE)
     suggestion <- free_variable_name(name, reserved_variable_names(data_prep(), bundle))
     removeUI("#name-alert", immediate = TRUE)
-    insertUI("#shiny-modal", "beforeEnd", immediate = TRUE, ui = div(id = "name-alert", class = "krub-name-alert", role = "alertdialog",
+    insertUI(over, "beforeEnd", immediate = TRUE, ui = div(id = "name-alert", class = "krub-name-alert", role = "alertdialog",
       `aria-modal` = "true", `aria-labelledby` = "name-alert-title", `aria-describedby` = "name-alert-text", `data-field` = field,
       div(class = "krub-name-alert-box",
         h3(id = "name-alert-title", paste0("ใช้ชื่อ ‘", name, "’ ไม่ได้")),
@@ -623,90 +604,89 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     FALSE
   }
 
-  show_var_setup_modal <- function(var_name = NULL) {
-    bundle <- tryCatch(prepared_bundle(), error = function(e) NULL)
-    req(bundle)
-    cols <- names(bundle$full_data)
-    if (!length(cols)) return()
-    selected <- if (!is.null(var_name) && var_name %in% cols) var_name else cols[1]
-    meta <- bundle$meta[[selected]]
-    cfg <- variable_settings(data_prep(), bundle, selected)
-    vec <- bundle$full_data[[selected]]
-    cur_levels <- if (!is.numeric(vec)) paste(unique(as.character(if (is.factor(vec)) levels(vec) else vec[!is.na(vec)])), collapse = "\n") else ""
-
-    showModal(modalDialog(
-      title = paste0("ตั้งค่าตัวแปร — ", selected),
-      easyClose = TRUE, size = "m",
-      selectInput("vs_target", "เลือกตัวแปร", choices = cols, selected = selected, selectize = FALSE),
-      div(class = "krub-modal-grid",
-        textInput("vs_rename", "เปลี่ยนชื่อตัวแปร", value = selected),
-        selectInput("vs_measure", "มาตราการวัด (Measure type)",
-          choices = c("นามบัญญัติ (Nominal)" = "nominal", "เรียงลำดับ (Ordinal)" = "ordinal",
-            "ต่อเนื่อง (Continuous)" = "continuous", "รหัสผู้ตอบ (ID)" = "id"),
-          selected = meta$measure %||% "nominal", selectize = FALSE),
-        selectInput("vs_dtype", "ชนิดข้อมูล (Data type)",
-          choices = c("อัตโนมัติ (Auto)" = "auto", "ตัวเลข (Numeric)" = "numeric", "ข้อความ / หมวดหมู่ (Text)" = "text"),
-          selected = cfg$dtype %||% "auto", selectize = FALSE),
-        textInput("vs_missing", "รหัสค่าสูญหาย (คั่นด้วยจุลภาค)", value = cfg$missing %||% "", placeholder = "เช่น 99, 999, ไม่ระบุ")
-      ),
-      textInput("vs_desc", "คำอธิบายตัวแปร", value = cfg$description %||% "", width = "100%"),
-      textAreaInput("vs_labels", "ป้ายชื่อค่า / เปลี่ยนรหัส (บรรทัดละ 1 คู่ เช่น 1 = ชาย)",
-        value = cfg$labels %||% "", rows = 3, width = "100%", placeholder = "1 = ชาย\n2 = หญิง"),
-      textAreaInput("vs_order", "ลำดับระดับค่า (บรรทัดละ 1 ระดับ สำหรับจัดเรียงในตาราง)",
-        value = if (nzchar(cfg$level_order %||% "")) cfg$level_order else cur_levels, rows = 4, width = "100%"),
-      footer = tagList(
-        actionButton("vs_delete", "ลบตัวแปรนี้", class = "btn-quiet", style = "margin-right:auto; color:#DC2626;"),
-        modalButton("ยกเลิก"),
-        actionButton("vs_save", "บันทึกการตั้งค่า", class = "btn-primary")
-      )
-    ))
+  # ---- Settings of the chosen variable, beside the list. Every change is saved at once. ----
+  # Text typed in a field is saved without drawing the panel again, so that typing is never interrupted.
+  var_selected <- reactiveVal(NULL)
+  var_panel_drawn <- reactiveVal(0L)
+  var_all_levels <- reactiveVal(FALSE)
+  var_edit <- new.env(parent = emptyenv()); var_edit$quiet <- FALSE; var_edit$saved <- FALSE
+  # The present name of a variable that may have been renamed in the meantime
+  present_name <- function(bundle, name) {
+    if (is.null(name) || name %in% names(bundle$full_data)) return(name)
+    now <- unname(bundle$aliases[name])
+    if (!is.na(now) && now %in% names(bundle$full_data)) now
   }
-
-  observeEvent(input$open_var_setup, { req(authorized(), current_file()); show_var_setup_modal() })
-  observeEvent(input$edit_var_clicked, { req(authorized(), current_file()); show_var_setup_modal(input$edit_var_clicked) })
-  observeEvent(input$vs_target, {
-    req(authorized(), current_file(), input$vs_target)
+  observeEvent(list(raw_uploaded_data(), data_prep()), {
+    quiet <- var_edit$quiet; var_edit$quiet <- FALSE
     bundle <- tryCatch(prepared_bundle(), error = function(e) NULL)
-    req(bundle, input$vs_target %in% names(bundle$full_data))
-    sel <- input$vs_target
-    meta <- bundle$meta[[sel]]
-    cfg <- variable_settings(data_prep(), bundle, sel)
-    vec <- bundle$full_data[[sel]]
-    cur_levels <- if (!is.numeric(vec)) paste(unique(as.character(if (is.factor(vec)) levels(vec) else vec[!is.na(vec)])), collapse = "\n") else ""
-    updateTextInput(session, "vs_rename", value = sel)
-    updateSelectInput(session, "vs_measure", selected = meta$measure %||% "nominal")
-    updateSelectInput(session, "vs_dtype", selected = cfg$dtype %||% "auto")
-    updateTextInput(session, "vs_missing", value = cfg$missing %||% "")
-    updateTextInput(session, "vs_desc", value = cfg$description %||% "")
-    updateTextAreaInput(session, "vs_labels", value = cfg$labels %||% "")
-    updateTextAreaInput(session, "vs_order", value = if (nzchar(cfg$level_order %||% "")) cfg$level_order else cur_levels)
-  }, ignoreInit = TRUE)
+    if (!is.null(bundle) && is.null(present_name(bundle, var_selected()))) var_selected(names(bundle$full_data)[1])
+    if (!quiet) var_panel_drawn(isolate(var_panel_drawn()) + 1L)
+  })
 
-  observeEvent(input$vs_save, {
-    req(authorized(), current_file(), input$vs_target)
+  output$variable_settings <- renderUI({
+    req(authorized(), current_file(), var_panel_drawn())
+    all_levels <- var_all_levels()
+    isolate({
+      bundle <- tryCatch(prepared_bundle(), error = function(e) NULL)
+      name <- if (!is.null(bundle)) present_name(bundle, var_selected())
+      req(name, name %in% names(bundle$full_data))
+      saved <- var_edit$saved; var_edit$saved <- FALSE
+      variable_settings_panel(name, bundle, data_prep(), raw_uploaded_data(), all_levels, saved)
+    })
+  })
+
+  # Drawn while their tab is closed too, so the tab is never empty when it opens
+  outputOptions(output, "variables_panel", suspendWhenHidden = FALSE)
+  outputOptions(output, "variable_settings", suspendWhenHidden = FALSE)
+
+  select_variable <- function(name) {
+    var_all_levels(FALSE); var_selected(name)
+    var_panel_drawn(isolate(var_panel_drawn()) + 1L)
+  }
+  observeEvent(input$var_select, {
+    req(authorized(), current_file())
+    name <- present_name(prepared_bundle(), input$var_select)
+    if (!is.null(name)) select_variable(name)
+  })
+  observeEvent(input$var_all_levels, var_all_levels(TRUE))
+
+  observeEvent(input$var_change, {
+    req(authorized(), current_file())
+    change <- input$var_change
     bundle <- prepared_bundle()
-    sel <- input$vs_target
-    new_name <- trimws(input$vs_rename %||% "")
-    if (!name_available("vs_rename", new_name, except = sel)) return()
-    next_prep <- set_variable(data_prep(), bundle, sel, list(
-      rename = new_name,
-      measure = input$vs_measure %||% "nominal",
-      dtype = input$vs_dtype %||% "auto",
-      missing = trimws(input$vs_missing %||% ""),
-      description = trimws(input$vs_desc %||% ""),
-      labels = input$vs_labels %||% "",
-      level_order = input$vs_order %||% ""
-    ))
+    name <- present_name(bundle, change$variable)
+    req(name, change$field)
+    value <- trimws(as.character(change$value %||% ""))
+    if (change$field == "name") {
+      if (identical(value, name) || !nzchar(value)) return()
+      if (!name_available("vs_name", value, except = name, over = "body")) return()
+    }
+    next_prep <- edit_variable(data_prep(), bundle, raw_uploaded_data(), name, change$field, value, change$item)
+    if (identical(next_prep, data_prep())) return()
+    quiet <- change$field %in% c("name", "label", "description")
+    var_edit$quiet <- quiet; var_edit$saved <- !quiet
     push_prep(next_prep)
-    removeModal()
-    showNotification(paste0("บันทึกการตั้งค่าตัวแปร ", if (nzchar(new_name)) new_name else sel, " แล้ว"), type = "message", duration = 3)
+    if (change$field == "name") var_selected(value)
+    if (quiet) {
+      bundle <- prepared_bundle(); now <- var_selected()
+      session$sendCustomMessage("variable-saved", list(variable = name, name = value, field = change$field,
+        taken = as.list(reserved_variable_names(data_prep(), bundle, except = now))))
+    }
   })
 
   observeEvent(input$vs_delete, {
-    req(authorized(), current_file(), input$vs_target)
-    push_prep(delete_variable(data_prep(), prepared_bundle(), input$vs_target))
-    removeModal()
-    showNotification(paste0("ลบตัวแปร ", input$vs_target, " แล้ว (กด 'เลิกทำ' เพื่อกู้คืน)"), type = "message", duration = 4)
+    req(authorized(), current_file())
+    bundle <- prepared_bundle()
+    name <- present_name(bundle, input$vs_delete)
+    req(name)
+    if (length(bundle$full_data) < 2L) {
+      showNotification("ลบไม่ได้ เพราะเหลือตัวแปรนี้ตัวเดียว", type = "warning", duration = 4)
+      return()
+    }
+    at <- match(name, names(bundle$full_data))
+    var_selected(names(bundle$full_data)[if (at > 1L) at - 1L else 2L])
+    push_prep(delete_variable(data_prep(), bundle, name))
+    showNotification(paste0("ลบตัวแปร ", name, " แล้ว (กด ‘เลิกทำ’ เพื่อกู้คืน)"), type = "message", duration = 4)
   })
 
   # Compute Variable Modal
@@ -881,6 +861,12 @@ analysis_server <- function(input, output, session, authorized = function() TRUE
     }
     prev <- stack[[length(stack)]]
     prep_undo_stack(stack[-length(stack)])
+    # Undoing a rename: keep showing the same variable under its earlier name
+    now <- prepared_bundle()
+    before <- apply_data_prep(raw_uploaded_data(), prev)
+    known_as <- c(var_selected(), names(now$aliases)[now$aliases %in% var_selected()])
+    same <- intersect(rev(known_as), names(before$full_data))
+    if (!isTRUE(var_selected() %in% names(before$full_data)) && length(same)) var_selected(same[1])
     data_prep(prev)
     showNotification("เลิกทำการแก้ไขข้อมูลล่าสุดแล้ว", type = "message", duration = 2)
   })

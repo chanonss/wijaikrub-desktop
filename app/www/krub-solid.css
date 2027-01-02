@@ -82,10 +82,6 @@ details.krub-opt-box[open]>summary{border-bottom:1px solid var(--L1)!important}
 /* data grid */
 .sheet-table.cell-border th,.sheet-table.cell-border td{border:1px solid #C3CAD5!important}
 .sheet-table thead th,.sheet-table td.row-index,.sheet-table th:first-child{background:var(--strip)!important;color:var(--tx)!important}
-.krub-var-table-wrap{border:1px solid var(--L1)!important;border-radius:0!important}
-.krub-var-table th,.krub-var-table td{border:1px solid #C3CAD5!important}
-.krub-var-table thead th{background:var(--strip)!important;color:var(--tx)!important}
-.krub-m-badge{border-radius:2px!important}
 .workspace-statusbar{height:26px!important;background:var(--strip)!important;border-top:1px solid var(--L1)!important;color:var(--tx)!important}
 .workspace-statusbar *{color:var(--tx2)!important}
 .krub-mini-btn.btn{border-radius:3px!important;padding:3px 9px!important}
@@ -93,10 +89,6 @@ details.krub-opt-box[open]>summary{border-bottom:1px solid var(--L1)!important}
 .variable-values{min-height:30px!important}
 .krub-settings-head .file-ok{flex-direction:row!important}
 .krub-settings-head .file-ok *{margin:0!important;color:var(--tx2)!important}
-.krub-var-table th,.krub-var-table td{border-width:0 1px 1px 0!important;padding:3px 9px!important}
-.krub-var-table th:last-child,.krub-var-table td:last-child{border-right:0!important}
-.krub-var-table tbody tr:last-child td{border-bottom:0!important}
-.krub-var-table thead th{padding:6px 9px!important}
 .sheet-table{border-collapse:separate!important;border-spacing:0!important}
 .sheet-table.cell-border th,.sheet-table.cell-border td{border-width:0 1px 1px 0!important}
 .sheet-table.cell-border tr>:first-child{border-left-width:1px!important}
@@ -293,3 +285,55 @@ details.krub-opt-box.is-closing>summary::after{transform:none!important}
 .krub-inline-number .form-group{margin:0!important}
 .krub-inline-number .control-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .krub-inline-number input.form-control{height:26px!important;padding:2px 6px!important;font-size:12.5px!important}
+/* Variables: the list, and beside it the settings of the chosen variable */
+.variables-body{padding:0!important;overflow:hidden!important;display:flex;flex-direction:column}
+.krub-var-layout{flex:1;min-height:0;display:flex;flex-wrap:wrap;container-type:size}
+.krub-var-side,.krub-var-settings{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;color:var(--tx)}
+.krub-var-side{flex:1 1 46%;width:46%}
+.krub-var-settings{flex:1 1 54%;width:54%;border-left:1px solid var(--L1)}
+.krub-var-settings:empty{display:none!important}
+.krub-var-toolbar{margin:0;padding:8px 10px;flex-wrap:wrap;border-bottom:1px solid var(--L1);color:var(--tx2)}
+.krub-var-side>.file-warning{margin:8px}
+.krub-var-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.krub-var-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;min-height:42px;padding:4px 10px;border:0;border-bottom:1px solid var(--L3);background:#fff;color:var(--tx);text-align:left;font-size:13px}
+.krub-var-row:hover{background:var(--band)}
+.krub-var-row[aria-pressed="true"]{background:#F1EBFF;box-shadow:inset 4px 0 var(--ac)}
+.krub-var-name{min-width:0;line-height:1.35}
+.krub-var-name strong{display:block;font-weight:600;overflow-wrap:anywhere}
+.krub-var-name small{display:block;font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.krub-var-type{font-size:12px;color:var(--tx2)}
+.krub-measure-icon{width:22px;height:22px;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.krub-vs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.krub-vs-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--strip);border-bottom:1px solid var(--L1)}
+.krub-vs-head h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.krub-vs-head span{flex:none;font-size:12px;color:var(--tx2)}
+.krub-vs-body{padding:12px;container-type:inline-size}
+.krub-vs h4{margin:16px 0 6px;font-size:13px;font-weight:600}
+.krub-vs-field label{display:block;margin:0 0 4px;font-size:13px;font-weight:600}
+.krub-vs input.form-control{width:100%;height:30px;min-height:0;padding:3px 8px;border:1px solid var(--L1);border-radius:0;font-size:13px;box-shadow:none}
+.krub-vs input[aria-invalid="true"]{border-color:#9A3412}
+.krub-vs :focus-visible,.krub-var-row:focus-visible{outline:2px solid #E0A100;outline-offset:-1px}
+.krub-vs-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.krub-vs-type{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:8px;align-content:start;padding:7px 8px;border:1px solid var(--L1);border-radius:3px;background:#fff;color:var(--tx);text-align:left;font-size:13px;line-height:1.4}
+.krub-vs-type svg{grid-row:span 2}
+.krub-vs-type strong{font-weight:600}
+.krub-vs-type small{font-size:12px;color:var(--tx2)}
+.krub-vs-type:hover{background:var(--band)}
+.krub-vs-type[aria-pressed="true"]{background:#F1EBFF;border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.krub-vs-level{display:grid;grid-template-columns:20px minmax(0,.8fr) minmax(0,1.2fr) 30px 30px;gap:5px;align-items:center;margin-bottom:5px;font-size:13px}
+.krub-vs-level-head{margin-bottom:2px;font-size:12px;color:var(--tx2)}
+.krub-vs-number{color:var(--tx2);font-variant-numeric:tabular-nums}
+.krub-vs-value{overflow-wrap:anywhere}
+.krub-vs-value small{display:block;font-size:11.5px;color:var(--tx2)}
+.krub-vs-move{height:30px;padding:0;border:1px solid var(--L1);border-radius:3px;background:#fff;color:var(--tx)}
+.krub-vs-move:hover:not(:disabled){background:var(--band)}
+.krub-vs-move:disabled{opacity:.35}
+.krub-vs-hint{margin:6px 0 0;font-size:12px;color:var(--tx2);overflow-wrap:anywhere}
+.krub-vs-warning{margin:5px 0 0;font-size:12.5px;font-weight:600;color:#9A3412}
+.krub-vs-many{margin-top:12px;padding:10px;border:1px solid var(--L2);background:var(--band);font-size:13px}
+.krub-vs-more{margin-top:16px!important}
+.krub-vs-more>div{display:grid;gap:10px;padding:10px}
+.krub-vs-delete.btn{justify-self:start;color:#B91C1C!important;border:1px solid var(--L1)!important;border-radius:3px!important}
+@container (max-width:330px){.krub-vs-types{grid-template-columns:1fr}}
+/* A narrow panel shows the settings under the list */
+@container (max-width:560px){.krub-var-side,.krub-var-settings{width:100%;flex:none}.krub-var-side{height:38%}.krub-var-settings{height:62%;border-left:0;border-top:1px solid var(--L1)}}

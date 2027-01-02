@@ -55,6 +55,31 @@ fails(rank_method_data(b$data, "wilcoxon", list(first = "Q1", second = "ระ�
 pair <- list(first = "Q1", second = "Q2"); both <- ordinal; both$setup$Q2 <- cfg("", "ordinal")
 stopifnot(identical(run(bundle(both)$data, "wilcoxon", pair), run(raw, "wilcoxon", pair)))
 
+# The settings panel: one change at a time, the rest of the settings stays.
+edit <- function(prep, name, field, value, item = NULL) edit_variable(prep, bundle(prep), raw, name, field, value, item)
+rows <- function(prep, name) { b <- bundle(prep); variable_levels(variable_source(prep, b, raw, name), variable_settings(prep, b, name)) }
+e <- edit(empty_data_prep(), "Q2", "measure", "ordinal")
+e <- edit(e, "Q2", "label", "  ต่ำ ", "1"); e <- edit(e, "Q2", "label", "สูง", "10")
+stopifnot(identical(rows(e, "Q2")$value, as.character(sort(unique(raw$Q2)))), identical(levels(bundle(e)$data$Q2)[1], "ต่ำ"))
+first <- rows(e, "Q2")$value
+e <- edit(e, "Q2", "move", "down", "1")
+stopifnot(identical(rows(e, "Q2")$value, first[c(2, 1, seq_along(first)[-(1:2)])]), identical(levels(bundle(e)$data$Q2)[2], "ต่ำ"))
+stopifnot(identical(edit(e, "Q2", "move", "up", first[2]), e))  # already first
+e <- edit(e, "Q2", "name", "คะแนนใหม่"); e <- edit(e, "คะแนนใหม่", "label", "", "1")
+stopifnot("คะแนนใหม่" %in% names(bundle(e)$data), levels(bundle(e)$data[["คะแนนใหม่"]])[2] == "1", rows(e, "คะแนนใหม่")$label[2] == "")
+# Worded labels wait while the variable is a number, and are back when it is a group again.
+numbers <- edit(edit(empty_data_prep(), "Q1", "label", "น้อยมาก", "1"), "Q1", "measure", "continuous")
+stopifnot(identical(as.numeric(bundle(numbers)$data$Q1), as.numeric(raw$Q1)))
+groups <- edit(numbers, "Q1", "measure", "nominal"); stopifnot(levels(bundle(groups)$data$Q1)[1] == "น้อยมาก")
+# A value marked as "no answer" leaves the levels, also when it was in the order.
+e <- edit(e, "คะแนนใหม่", "missing", "1"); stopifnot(!"1" %in% rows(e, "คะแนนใหม่")$value, !"1" %in% levels(bundle(e)$data[["คะแนนใหม่"]]))
+# Calculated variables have the same panel; an order written with labels is understood.
+made <- empty_data_prep(); made$computed <- list(list(name = "สองเท่า", formula = "Q1 * 2"))
+made <- edit(made, "สองเท่า", "measure", "ordinal"); made <- edit(made, "สองเท่า", "label", "ต่ำสุด", "2")
+stopifnot(rows(made, "สองเท่า")$value[1] == "2", levels(bundle(made)$data[["สองเท่า"]])[1] == "ต่ำสุด")
+stopifnot(identical(variable_levels(c("1", "2"), list(labels = "1 = ก\n2 = ข", level_order = "ข\nก"))$value, c("2", "1")))
+stopifnot(not_numbers(c("1", "x", NA, "")) == 1L)
+
 # Only calculations are allowed in formulas.
 for (bad in c("system('ls')", "base::system('ls')", "get('system')('ls')", "(function(x) x)(1)", "x <- 1", "eval(parse(text='1'))", "{1}", "Q1$a", "`if`(TRUE, 1)"))
   fails(formula_expression(bad))

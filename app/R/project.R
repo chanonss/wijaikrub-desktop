@@ -293,7 +293,7 @@ csv_loses_settings <- function(bundle) any(vapply(names(bundle$full_data), funct
   values <- bundle$full_data[[name]]
   text <- as.character(values[!is.na(values)])
   numbers <- length(text) > 0L && !anyNA(suppressWarnings(as.numeric(text)))
-  is.factor(values) || !identical(bundle$meta[[name]]$measure, if (numbers) "continuous" else "nominal")
+  (is.factor(values) && !identical(levels(values), sort(unique(text)))) || !identical(bundle$meta[[name]]$measure, if (numbers) "continuous" else "nominal")
 }, logical(1)))
 
 project_write <- function(file, snapshot, data = NULL) {

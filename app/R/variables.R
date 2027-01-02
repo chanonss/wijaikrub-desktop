@@ -239,42 +239,61 @@ infer_measure_type <- function(vec, setup_entry = NULL) {
   "nominal"
 }
 
-measure_type_label <- function(m) {
-  switch(m,
-    nominal = "นามบัญญัติ",
-    ordinal = "เรียงลำดับ",
-    continuous = "ต่อเนื่อง",
-    id = "รหัส (ID)",
-    "นามบัญญัติ"
-  )
+MEASURE_TYPES <- list(
+  nominal = c("แบ่งกลุ่ม", "Nominal", "ไม่มีกลุ่มไหนมากกว่ากัน เช่น เพศ คณะ"),
+  ordinal = c("เรียงลำดับได้", "Ordinal", "มีมากน้อย เช่น ความพึงพอใจ วุฒิ"),
+  continuous = c("ตัวเลขที่วัดได้", "Continuous", "หาค่าเฉลี่ยได้ เช่น อายุ คะแนนสอบ"),
+  id = c("รหัส", "ID", "ใช้ระบุคน ไม่นำไปวิเคราะห์"))
+measure_type_label <- function(m) (MEASURE_TYPES[[m]] %||% MEASURE_TYPES$nominal)[1]
+
+# Values given as "no answer" -> NA
+drop_missing <- function(vec, text) {
+  miss <- parse_missing_tokens(text)
+  if (!length(miss)) return(vec)
+  chr <- trimws(as.character(vec))
+  is_miss <- !is.na(chr) & (chr %in% miss)
+  if (is.numeric(vec)) {
+    miss_num <- suppressWarnings(as.numeric(miss))
+    miss_num <- miss_num[is.finite(miss_num)]
+    if (length(miss_num)) is_miss <- is_miss | (!is.na(vec) & vec %in% miss_num)
+  }
+  vec[is_miss] <- NA
+  vec
 }
+# Values in order: by number when all are numbers (2 before 10), otherwise by text
+sort_values <- function(values) {
+  values <- sort(unique(values))
+  if (length(values) && !anyNA(suppressWarnings(as.numeric(values)))) values[order(as.numeric(values))] else values
+}
+# The different values of a column as they are, without spaces around them.
+natural_values <- function(vec) {
+  present <- trimws(as.character(unique(vec[!is.na(vec)])))
+  if (is.factor(vec)) unique(intersect(trimws(levels(vec)), present)) else sort_values(present)
+}
+order_lines <- function(text) {
+  lines <- trimws(strsplit(as.character(text %||% ""), "\r?\n")[[1]])
+  unique(lines[nzchar(lines)])
+}
+# How many answers are not numbers, and so would be left empty in a continuous variable.
+not_numbers <- function(vec) sum(!is.na(vec) & nzchar(trimws(as.character(vec))) & is.na(suppressWarnings(as.numeric(as.character(vec)))))
 
 # One column with its settings: missing values, value labels, type and order of the levels.
 prepare_column <- function(vec, cfg) {
-  # Custom missing values -> NA
-  miss <- parse_missing_tokens(cfg$missing)
-  if (length(miss)) {
-    chr <- trimws(as.character(vec))
-    is_miss <- !is.na(chr) & (chr %in% miss)
-    if (is.numeric(vec)) {
-      miss_num <- suppressWarnings(as.numeric(miss))
-      miss_num <- miss_num[is.finite(miss_num)]
-      if (length(miss_num)) is_miss <- is_miss | (!is.na(vec) & vec %in% miss_num)
-    }
-    vec[is_miss] <- NA
-  }
+  vec <- drop_missing(vec, cfg$missing)
+  natural <- natural_values(vec)
+  dtype <- cfg$dtype %||% "auto"
+  measure <- cfg$measure %||% ""
+  to_number <- identical(dtype, "numeric") || (identical(dtype, "auto") && identical(measure, "continuous"))
 
-  # Order of the values as they are: by number when all are numbers (2 before 10), otherwise by text
-  natural <- sort(unique(as.character(vec[!is.na(vec)])))
-  if (length(natural) && !anyNA(suppressWarnings(as.numeric(natural)))) natural <- natural[order(as.numeric(natural))]
-  if (is.factor(vec)) natural <- intersect(levels(vec), natural)
-
-  # Value labels (old = new) before factor ordering
+  # Value labels (old = new) before factor ordering. Worded labels do not fit a column of numbers:
+  # they wait in the settings until the variable is a group again.
   lbl_map <- parse_mapping_lines(cfg$labels)
+  if (to_number) lbl_map <- lbl_map[!is.na(suppressWarnings(as.numeric(lbl_map)))]
   if (length(lbl_map)) {
     chr <- as.character(vec)
-    hit <- !is.na(chr) & (chr %in% names(lbl_map))
-    chr[hit] <- unname(lbl_map[chr[hit]])
+    key <- trimws(chr)
+    hit <- !is.na(chr) & (key %in% names(lbl_map))
+    chr[hit] <- unname(lbl_map[key[hit]])
     vec <- chr
     hit <- natural %in% names(lbl_map)
     natural[hit] <- unname(lbl_map[natural[hit]])
@@ -282,28 +301,80 @@ prepare_column <- function(vec, cfg) {
   }
 
   # Data type & measure type conversion
-  dtype <- cfg$dtype %||% "auto"
-  measure <- cfg$measure %||% ""
-  if (identical(dtype, "numeric") || (identical(dtype, "auto") && identical(measure, "continuous"))) {
+  if (to_number) {
     vec <- suppressWarnings(as.numeric(as.character(vec)))
   } else if (identical(dtype, "text") || identical(measure, "nominal") || identical(measure, "ordinal") || identical(measure, "id")) {
     vec <- as.character(vec)
   }
 
-  # Explicit level order for categorical variables
-  order_txt <- trimws(as.character(cfg$level_order %||% ""))
-  if (!is.numeric(vec) && nzchar(order_txt)) {
-    ord <- trimws(strsplit(order_txt, "\r?\n")[[1]])
+  # Levels: the order that was set, then the other values in their natural order
+  if (!is.numeric(vec)) {
+    ord <- setdiff(order_lines(cfg$level_order), parse_missing_tokens(cfg$missing))
     hit <- ord %in% names(lbl_map)
     ord[hit] <- unname(lbl_map[ord[hit]])
-    ord <- unique(ord[nzchar(ord)])
-    present <- unique(as.character(vec[!is.na(vec)]))
-    final_levels <- unique(c(ord, setdiff(present, ord)))
-    vec <- factor(as.character(vec), levels = final_levels, ordered = identical(measure, "ordinal"))
-  } else if (!is.numeric(vec) && identical(measure, "ordinal")) {
-    vec <- factor(as.character(vec), levels = natural, ordered = TRUE)
+    if (length(ord) || measure %in% c("nominal", "ordinal"))
+      vec <- factor(trimws(as.character(vec)), levels = unique(c(ord, natural)), ordered = identical(measure, "ordinal"))
   }
   vec
+}
+
+# ---- The variable settings panel ----
+# The column as it is before its settings are applied.
+variable_source <- function(prep, bundle, raw, name) {
+  meta <- bundle$meta[[name]]
+  if (!meta$origin %in% c("computed", "transformed")) return(raw[[meta$orig_name %||% name]])
+  for (kind in c("computed", "transforms")) prep[[kind]] <- lapply(prep[[kind]], function(item) {
+    if (identical(item$name, name)) item$setup <- NULL
+    item
+  })
+  prep$filters <- list()
+  apply_data_prep(raw, prep)$full_data[[name]]
+}
+# One row for each value: the value in the file, its label ("" = none) and whether the data has it.
+variable_levels <- function(vec, cfg) {
+  natural <- natural_values(drop_missing(vec, cfg$missing))
+  labels <- parse_mapping_lines(cfg$labels)
+  ord <- order_lines(cfg$level_order)
+  # The order may be written with labels instead of values
+  worded <- !ord %in% c(natural, names(labels)) & ord %in% labels
+  ord[worded] <- names(labels)[match(ord[worded], labels)]
+  unused <- setdiff(names(labels), natural)
+  rest <- if (is.factor(vec)) c(natural, unused) else sort_values(c(natural, unused))
+  value <- setdiff(unique(c(ord, rest)), parse_missing_tokens(cfg$missing))
+  label <- unname(labels[value]); label[is.na(label)] <- ""
+  data.frame(value = value, label = as.character(label), present = value %in% natural, ordered = value %in% ord, stringsAsFactors = FALSE)
+}
+# One change made in the panel. Gives back the new settings; the other settings of the variable stay.
+edit_variable <- function(prep, bundle, raw, name, field, value, item = NULL) {
+  old <- variable_settings(prep, bundle, name)
+  cfg <- list(rename = name, measure = bundle$meta[[name]]$measure, dtype = "auto", missing = "", description = "", labels = "", level_order = "")
+  for (key in setdiff(names(cfg), "rename")) if (length(old[[key]]) && nzchar(old[[key]])) cfg[[key]] <- old[[key]]
+  value <- trimws(gsub("[\r\n]+", " ", as.character(value)))
+  if (field == "name") {
+    if (!nzchar(value)) return(prep)
+    cfg$rename <- value
+  } else if (field == "measure") {
+    if (!value %in% names(MEASURE_TYPES)) return(prep)
+    cfg$measure <- value; cfg$dtype <- "auto"
+  } else if (field %in% c("missing", "description")) {
+    cfg[[field]] <- value
+  } else if (field %in% c("label", "move")) {
+    rows <- variable_levels(variable_source(prep, bundle, raw, name), cfg)
+    at <- match(item, rows$value)
+    if (is.na(at)) return(prep)
+    if (field == "label") {
+      if (grepl("=", item, fixed = TRUE)) return(prep)
+      rows$label[at] <- if (identical(value, item)) "" else value
+      has <- nzchar(rows$label)
+      cfg$labels <- paste(rows$value[has], "=", rows$label[has], collapse = "\n")
+    } else {
+      to <- at + if (identical(value, "up")) -1L else 1L
+      if (to < 1L || to > nrow(rows)) return(prep)
+      rows[c(at, to), ] <- rows[c(to, at), ]
+      cfg$level_order <- paste(rows$value[rows$present | rows$ordered], collapse = "\n")
+    }
+  } else return(prep)
+  set_variable(prep, bundle, name, cfg)
 }
 
 # Apply all data-prep steps (setup -> computed -> transforms -> deleted -> filters).
@@ -441,6 +512,8 @@ apply_data_prep <- function(raw_data, prep = empty_data_prep()) {
   }
 
   filtered_df <- df[row_mask, , drop = FALSE]
+  # Groups that a filter takes out completely are no longer groups
+  for (nm in names(filtered_df)) if (is.factor(filtered_df[[nm]]) && !is.ordered(filtered_df[[nm]])) filtered_df[[nm]] <- droplevels(filtered_df[[nm]])
   rownames(filtered_df) <- NULL
 
   list(

@@ -293,9 +293,9 @@
     }
     // Pop-up about a variable name that is taken: use the suggested name, or go back to the form.
     const named=event.target.closest('[data-name-alert]');
-    if(named){const alert=named.closest('.krub-name-alert');const field=document.getElementById(alert.dataset.field);
+    if(named){const alert=named.closest('.krub-name-alert');const field=document.getElementById(alert.dataset.field);alert.remove();if(field)delete field.dataset.sent;
       if(field&&named.dataset.nameAlert){field.value=named.dataset.nameAlert;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}
-      alert.remove();if(field){field.focus();field.select();}return;}
+      if(field){field.focus();field.select();}return;}
     const quick=event.target.closest('[data-quick-click]');
     if(quick){const target=document.getElementById(quick.dataset.quickClick);if(target){if(quick.dataset.method)selectPanel('left','settings');target.click();}return;}
     const pref=event.target.closest('[data-pref]');
