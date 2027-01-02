@@ -9,6 +9,13 @@
 - `tests/examples.R` checks every number in the texts against the app's results and runs before a release is built.
 - Fixed: opening a project or editing an accumulated result could leave some settings at their defaults, when the method shown before it used settings of the same name, or when the data tab opened by itself.
 
+### Independent t-test options
+- Student's t, Welch's t and Mann-Whitney U can be ticked together (Welch's is ticked at first). Optional JZS Bayes factor for Student's t, with an adjustable prior.
+- Optional mean difference and effect size (Cohen's d, rank biserial r), each with a confidence interval at a chosen level, descriptive statistics, and a plot of the means with 95% confidence intervals.
+- Missing values: left out analysis by analysis (as before) or listwise. The page shows which group is 1 and which is 2.
+- The report has one table per question: means, descriptives, tests, mean difference, effect size, assumption checks.
+- Projects and templates saved by earlier versions open with the same single test as before. `tests/independent.R` checks the numbers against plain R.
+
 ### Assumption checks
 - t-tests, one-way ANOVA and RCBD: optional Shapiro-Wilk test and Q-Q plot, plus Levene's test (median-centred) for the independent t-test and one-way ANOVA. Checked values: the variable itself (one sample), the differences (paired) or the model residuals.
 - Descriptive statistics: optional Shapiro-Wilk test and Q-Q plot, per variable or per category.

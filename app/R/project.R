@@ -15,8 +15,10 @@ project_input_ids <- function(method) {
     frequency = c(variables = "frequency_vars", quantitative = "frequency_quantitative"),
     one_sample = c(outcomes = "outcomes", mu = "mu", alternative = "alternative",
       cohen_d = "es_d", d_label = "es_d_label", shapiro = "as_shapiro", qq_plot = "as_qq"),
-    independent = c(group = "group", outcomes = "outcomes", var_equal = "var_equal", alternative = "alternative",
-      cohen_d = "es_d", d_label = "es_d_label", shapiro = "as_shapiro", levene = "as_levene", qq_plot = "as_qq"),
+    independent = c(group = "group", outcomes = "outcomes", student = "tt_student", welch = "tt_welch", mann_whitney = "tt_mann_whitney",
+      bayes = "tt_bayes", prior = "tt_prior", alternative = "alternative", missing = "tt_missing", mean_diff = "tt_diff", diff_ci = "tt_diff_ci",
+      diff_level = "tt_diff_level", cohen_d = "es_d", es_ci = "tt_es_ci", es_level = "tt_es_level", d_label = "es_d_label",
+      descriptives = "tt_descriptives", mean_plot = "tt_mean_plot", shapiro = "as_shapiro", levene = "as_levene", qq_plot = "as_qq"),
     paired = c(first = "paired_first", second = "paired_second", alternative = "alternative",
       cohen_d = "es_d", d_label = "es_d_label", shapiro = "as_shapiro", qq_plot = "as_qq"),
     descriptive = c(layout = "descriptive_layout", statistics = "descriptive_statistics",
@@ -98,7 +100,10 @@ project_input_ids <- function(method) {
 # Thai names of the settings, for the PDF report and for messages.
 project_parameter_labels <- function() c(
   variables = "ตัวแปร", quantitative = "ตัวแปรเชิงปริมาณ", outcomes = "ตัวแปรตาม", mu = "ค่ามาตรฐาน (μ₀)",
-  alternative = "สมมติฐานทางเลือก", group = "ตัวแปรกลุ่ม", var_equal = "สมมติความแปรปรวนเท่ากัน",
+  alternative = "สมมติฐานทางเลือก", group = "ตัวแปรกลุ่ม", student = "Student's t-test", welch = "Welch's t-test", mann_whitney = "Mann-Whitney U",
+  bayes = "Bayes factor", prior = "Prior ของ Bayes factor", missing = "ค่าที่ขาดหาย", mean_diff = "ผลต่างค่าเฉลี่ย",
+  diff_ci = "ช่วงความเชื่อมั่นของผลต่าง", diff_level = "ระดับความเชื่อมั่นของผลต่าง (%)", es_ci = "ช่วงความเชื่อมั่นของขนาดอิทธิพล",
+  es_level = "ระดับความเชื่อมั่นของขนาดอิทธิพล (%)", descriptives = "สถิติเชิงพรรณนา", mean_plot = "กราฟค่าเฉลี่ย",
   first = "ตัวแปรครั้งที่ 1", second = "ตัวแปรครั้งที่ 2", layout = "รูปแบบข้อมูล", statistics = "สถิติ",
   category = "ตัวแปรหมวดหมู่", observed_value = "คอลัมน์ค่าสังเกต", visualizations = "แผนภาพ",
   simple = "ทดสอบ simple effect", simple_sig = "Simple effect เฉพาะปฏิสัมพันธ์ที่มีนัยสำคัญ", factors = "ปัจจัย", interactions = "ปฏิสัมพันธ์ในแบบจำลอง", factor_a = "ปัจจัย A", factor_b = "ปัจจัย B",
@@ -136,15 +141,19 @@ project_parameter_labels <- function() c(
 project_describe_parameters <- function(parameters) {
   labels <- project_parameter_labels()
   lines <- character()
+  # A setting whose own box is not ticked had no effect, so it is not listed.
+  parent <- c(bayes = "student", prior = "bayes", diff_ci = "mean_diff", diff_level = "diff_ci", es_ci = "cohen_d", es_level = "es_ci")
+  used <- function(name) is.na(parent[name]) || (isTRUE(as.logical(parameters[[parent[[name]]]])) && used(parent[[name]]))
   for (name in names(parameters)) {
     value <- parameters[[name]]
-    if (is.null(value) || !length(value)) next
+    if (is.null(value) || !length(value) || !used(name)) next
     if (name %in% c("low", "high")) {
       value <- value[nzchar(value)]
       if (!length(value)) next
       value <- paste0(names(value), " = ", value)
     }
     if (name == "basis") value <- if (identical(value, "product")) "แยกแต่ละผลิตภัณฑ์" else "ทุกผลิตภัณฑ์รวมกัน"
+    if (name == "missing") value <- if (identical(value, "listwise")) "ตัดทั้งแถว (Listwise)" else "ตัดเฉพาะการวิเคราะห์ที่ขาดข้อมูล"
     label <- if (name %in% names(labels)) labels[[name]] else name
     lines <- c(lines, paste0(label, ": ", paste(as.character(value), collapse = ", ")))
   }
@@ -162,6 +171,13 @@ project_inputs <- function(method, parameters, plot_size = NULL) {
   # Files saved before 0.1.2 have no assumption checks: none were made.
   checks <- intersect(ids, c("as_shapiro", "as_levene", "as_qq"))
   for (id in setdiff(checks, names(inputs))) inputs[[id]] <- FALSE
+  if (identical(method, "independent")) {
+    # Files saved before these options ran one test: Student's when equal variances were assumed, otherwise Welch's.
+    pooled <- identical(as.character(unlist(parameters$var_equal)), "TRUE")
+    older <- list(tt_student = pooled, tt_welch = !pooled, tt_mann_whitney = FALSE, tt_bayes = FALSE, tt_prior = 0.707, tt_missing = "analysis",
+      tt_diff = FALSE, tt_diff_ci = FALSE, tt_diff_level = 95, tt_es_ci = FALSE, tt_es_level = 95, tt_descriptives = FALSE, tt_mean_plot = FALSE)
+    inputs <- c(inputs, older[setdiff(names(older), names(inputs))])
+  }
   if (identical(method, "descriptive")) {
     # The statistics are four groups of boxes on the page; "" unticks a whole group.
     chosen <- unlist(parameters$statistics)
@@ -237,7 +253,8 @@ project_validate <- function(meta) {
   method <- meta$method
   if (!is.character(method) || length(method) != 1L || !method %in% names(METHOD_LABELS))
     stop("ไฟล์โครงการระบุวิธีวิเคราะห์ที่ไม่รู้จัก", call. = FALSE)
-  allowed <- c(names(project_input_ids(method)), if (identical(method, "penalty")) c("low", "high"))
+  allowed <- c(names(project_input_ids(method)), if (identical(method, "penalty")) c("low", "high"),
+    if (identical(method, "independent")) "var_equal")
   parameters <- list()
   for (name in intersect(names(meta$parameters), allowed)) {
     cleaned <- project_clean_value(meta$parameters[[name]])

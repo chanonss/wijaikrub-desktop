@@ -37,7 +37,7 @@ EXAMPLE_SETTINGS <- list(
   one_sample = list(data = "students", caption = "ชั่วโมงนอนของนักศึกษาเทียบกับ 7 ชั่วโมง", parameters = list(
     outcomes = "ชั่วโมงนอน", mu = 7, alternative = "two.sided", cohen_d = TRUE, d_label = TRUE, shapiro = TRUE, qq_plot = FALSE)),
   independent = list(data = "teaching", caption = "คะแนนหลังเรียนของห้องที่สอนปกติและห้องที่สอนด้วยเกม", parameters = list(
-    group = "วิธีสอน", outcomes = "คะแนนหลังเรียน", var_equal = FALSE, alternative = "two.sided", cohen_d = TRUE, d_label = TRUE,
+    group = "วิธีสอน", outcomes = "คะแนนหลังเรียน", student = FALSE, welch = TRUE, mann_whitney = FALSE, missing = "analysis", alternative = "two.sided", cohen_d = TRUE, d_label = TRUE,
     shapiro = TRUE, levene = TRUE, qq_plot = FALSE)),
   paired = list(data = "game-class", caption = "คะแนนหลังเรียนเทียบกับคะแนนก่อนเรียนของนักเรียนกลุ่มเดียวกัน", parameters = list(
     first = "คะแนนหลังเรียน", second = "คะแนนก่อนเรียน", alternative = "two.sided", cohen_d = TRUE, d_label = TRUE,
@@ -153,7 +153,7 @@ EXAMPLE_TEXTS <- list(
     values = list(
       c("ค่าเฉลี่ย สอนด้วยเกม", "20.73 ± 4.31ᵃ", "คะแนนเฉลี่ย 20.73 และส่วนเบี่ยงเบนมาตรฐาน 4.31"),
       c("ค่าเฉลี่ย สอนปกติ", "16.70 ± 3.86ᵇ", "ตัวอักษรต่างกัน (a กับ b) แปลว่าสองกลุ่มต่างกันอย่างมีนัยสำคัญ"),
-      c("t", "3.82*", "ความต่างมีขนาดเป็น 3.82 เท่าของความคลาดเคลื่อนมาตรฐาน"),
+      c("ค่าสถิติ (t)", "3.82*", "ความต่างมีขนาดเป็น 3.82 เท่าของความคลาดเคลื่อนมาตรฐาน"),
       c("df", "57.3", "องศาอิสระของ Welch's t-test มักเป็นเลขทศนิยม ไม่ใช่ความผิดพลาด"),
       c("p-value", "< 0.001", "น้อยกว่า 0.05 จึงสรุปว่าค่าเฉลี่ยของสองห้องต่างกัน"),
       c("Cohen's d", "0.985", "ความต่างมีขนาดใหญ่ (เกณฑ์ของ Cohen คือ 0.8 ขึ้นไป)")),

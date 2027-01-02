@@ -65,6 +65,7 @@ REPORT_MAX_PLOTS <- 8L
 draw_report_plot <- function(plot) switch(plot$kind,
   crosstab = plot_crosstab(plot$counts, plot$row, plot$column),
   boxplot = plot_np_boxplot(plot$series, plot$xlab, plot$ylab),
+  means = plot_group_means(plot$series, plot$xlab, plot$ylab),
   residual = plot_regression_residuals(plot$fitted, plot$residuals),
   qq = plot_regression_qq(plot$residuals, plot$ylab %||% "Standardized residual"),
   stop("Unknown plot"))

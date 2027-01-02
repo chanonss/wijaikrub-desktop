@@ -66,7 +66,7 @@ plot_kinds <- list(
 cases <- c(list(
   frequency = list(variables = c("สูตร", "ข้อ ③"), quantitative = "ข้อ ③"),
   one_sample = list(outcomes = c("คะแนนรวม", "ความชอบ α"), mu = 5, cohen_d = TRUE, shapiro = TRUE, qq_plot = TRUE),
-  independent = list(group = "ช่วงเวลา", outcomes = c("คะแนนรวม", "ความชอบ α"), var_equal = FALSE, cohen_d = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE),
+  independent = list(group = "ช่วงเวลา", outcomes = c("คะแนนรวม", "ความชอบ α"), student = TRUE, mann_whitney = TRUE, bayes = TRUE, mean_diff = TRUE, diff_ci = TRUE, es_ci = TRUE, descriptives = TRUE, mean_plot = TRUE, cohen_d = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE),
   paired = list(first = "คะแนนรวม", second = "ความชอบ α", cohen_d = TRUE, shapiro = TRUE, qq_plot = TRUE),
   descriptive = list(layout = "wide", statistics = names(DESCRIPTIVE_STAT_LABELS), variables = c("คะแนนรวม", "ความชอบ α"), visualizations = c("histogram", "qq")),
   anova = list(treatment = "สูตร", outcomes = c("คะแนนรวม", "ความชอบ α"), posthoc = "DMRT", posthoc_cld = TRUE, posthoc_matrix = TRUE, report_table = TRUE, eta = TRUE, omega = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE),

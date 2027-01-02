@@ -17,7 +17,7 @@ check <- function(r, i, x, levene = NULL) { n <- numbers(r, i); t <- shapiro.tes
   if (!is.null(levene)) same(c(n$statistic[2], n$p_value[2]), levene) }
 v <- c("y", "s")
 one <- run("one_sample", d, outcomes = v, mu = 9, alternative = "two.sided", shapiro = TRUE, qq_plot = TRUE)
-ind <- run("independent", d, group = "g2", outcomes = v, var_equal = FALSE, alternative = "two.sided", cohen_d = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE)
+ind <- run("independent", d, group = "g2", outcomes = v, welch = TRUE, alternative = "two.sided", cohen_d = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE)
 pai <- run("paired", d, first = "y", second = "w", alternative = "two.sided", shapiro = TRUE, qq_plot = TRUE)
 ano <- run("anova", d, treatment = "g3", outcomes = v, posthoc = "DMRT", posthoc_cld = TRUE, eta = TRUE, shapiro = TRUE, levene = TRUE, qq_plot = TRUE)
 blo <- run("rcbd", d, treatment = "g3", block = "b", outcomes = v, posthoc = "none", shapiro = TRUE, qq_plot = TRUE)
@@ -51,13 +51,13 @@ stopifnot(length(off$tables) == 2L, is.null(off$report_plots), !grepl("Shapiro",
 
 # Few, many, constant, small groups.
 small <- data.frame(g = rep(c("a", "b"), each = 2), y = c(1, 2, 4, 7))
-r <- run("independent", small, group = "g", outcomes = "y", var_equal = FALSE, alternative = "two.sided", shapiro = TRUE, levene = TRUE)
+r <- run("independent", small, group = "g", outcomes = "y", welch = TRUE, alternative = "two.sided", shapiro = TRUE, levene = TRUE)
 stopifnot(grepl("ไม่ถึง 3 ค่า", last(r)[2, "ผล"]), grepl("ไม่ถึง 20", r$note))
 stopifnot(grepl("ไม่ถึง 3 ค่า", last(run("one_sample", small[1:2, ], outcomes = "y", mu = 0, alternative = "two.sided", shapiro = TRUE))[1, "ผล"]))
 flat <- data.frame(g = rep(c("a", "b", "c"), each = 4), y = rep(c(.1, .2, .3), each = 4) + 0); flat$y <- flat$y * 3
 stopifnot(all(vapply(assumption_compute(flat, list(treatment = "g", outcomes = "y", shapiro = TRUE, levene = TRUE))[[1]][-1], `[[`, "", "problem") == "constant"))
 many <- data.frame(g = rep(c("a", "b"), 3000), y = rnorm(6000), s = rexp(6000), h = NA_real_); many$h[1:400] <- rexp(400)
-r <- run("independent", many, group = "g", outcomes = c("y", "h"), var_equal = TRUE, alternative = "two.sided", shapiro = TRUE, levene = TRUE, qq_plot = TRUE)
+r <- run("independent", many, group = "g", outcomes = c("y", "h"), student = TRUE, welch = FALSE, alternative = "two.sided", shapiro = TRUE, levene = TRUE, qq_plot = TRUE)
 stopifnot(grepl("เกิน 5,000", last(r)[1, "ผล"]), !is.na(numbers(r, 1)$p_value[2]), grepl("h: ข้อมูลมาก", r$note), !grepl("Mann-Whitney", r$note))
 wide <- as.data.frame(matrix(rnorm(300), 30)); r <- run("one_sample", wide, outcomes = names(wide), mu = 0, alternative = "two.sided", qq_plot = TRUE)
 stopifnot(length(r$report_plots) == REPORT_MAX_PLOTS, grepl("เฉพาะ 8", r$note), is.null(r$tables))

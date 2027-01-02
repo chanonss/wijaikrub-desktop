@@ -65,7 +65,7 @@ if (length(missing)) stop("Numbers the app does not show:\n", paste(missing, col
 
 # Statements about the data that the tables do not show.
 pre <- independent_analysis(data$independent, "วิธีสอน", "คะแนนก่อนเรียน")
-stopifnot(!any(grepl("*", unlist(lapply(pre$tables, function(t) t$data$t)), fixed = TRUE)))
+stopifnot(!any(grepl("*", unlist(lapply(pre$tables, function(t) t$data[["ค่าสถิติ"]])), fixed = TRUE)))
 # Options changed by the user are noticed; numbers typed as text and a different order are not a change.
 p <- EXAMPLE_SETTINGS$anova$parameters; columns <- names(data$anova)
 stopifnot(!example_matches("anova", utils::modifyList(p, list(posthoc = "HSD")), columns),
