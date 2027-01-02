@@ -239,6 +239,12 @@
       try{const saved=JSON.parse(localStorage.getItem('wijaikrub-digits-v1'));if(saved&&typeof saved==='object')Shiny.setInputValue('digits_restore',saved,{priority:'event'});}catch(_){}
     }
   }
+  // Escape closes the pop-up about a taken name first, and leaves the form behind it open.
+  document.addEventListener('keydown',event=>{
+    const alert=event.key==='Escape'&&document.getElementById('name-alert');
+    if(!alert) return;
+    event.preventDefault();event.stopImmediatePropagation();alert.querySelector('.btn-primary').click();
+  },true);
   document.addEventListener('click',async event=>{
     document.querySelectorAll('.account-menu[open]').forEach(menu=>{
       if(!menu.contains(event.target)) menu.open=false;
@@ -285,6 +291,11 @@
       catch(_){status.textContent='เลือกข้อความเพื่อคัดลอก';}
       return;
     }
+    // Pop-up about a variable name that is taken: use the suggested name, or go back to the form.
+    const named=event.target.closest('[data-name-alert]');
+    if(named){const alert=named.closest('.krub-name-alert');const field=document.getElementById(alert.dataset.field);alert.remove();if(field)delete field.dataset.sent;
+      if(field&&named.dataset.nameAlert){field.value=named.dataset.nameAlert;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));}
+      if(field){field.focus();field.select();}return;}
     const quick=event.target.closest('[data-quick-click]');
     if(quick){const target=document.getElementById(quick.dataset.quickClick);if(target){if(quick.dataset.method)selectPanel('left','settings');target.click();}return;}
     const pref=event.target.closest('[data-pref]');

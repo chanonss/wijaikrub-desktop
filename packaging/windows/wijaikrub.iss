@@ -1,6 +1,6 @@
 ; Inno Setup script for WijaiKrub (วิจัยครับ) Windows x64 Installer
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.0-beta.2"
+  #define MyAppVersion "0.2.0-beta.3"
 #endif
 ; A beta is a separate app with its own AppId and folder, so it is installed beside the normal one.
 #if Pos("-beta.", MyAppVersion) > 0

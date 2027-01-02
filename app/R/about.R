@@ -1,3 +1,9 @@
+# Volunteers who advise on the statistical methods and reports, in the order they joined.
+# To credit another person, add one line here; the About page lists everyone.
+STATISTICAL_ADVISORS <- c(
+  "ปาณิก เสนาฤทธิไกร"
+)
+
 # Complete live metadata for R and every R package used by WijaiKrub.
 about_package_info <- function() {
   purposes <- c(
@@ -93,6 +99,11 @@ about_page_ui <- function() {
             tags$dt("เครื่องมือประมวลผล"), tags$dd(R.version.string),
             tags$dt("ชุดโปรแกรม"), tags$dd("KrubOffice Desktop"),
             tags$dt("ผู้พัฒนา"), tags$dd("ชานนท์ สาระสุข")
+          ),
+          div(class = "krub-about-section",
+            h2("ที่ปรึกษาด้านสถิติ (Statistical Advisors)"),
+            p("ขอขอบคุณผู้ที่อาสาช่วยตรวจทานวิธีการทางสถิติและรายงานผลของวิจัยครับ"),
+            tags$ul(lapply(STATISTICAL_ADVISORS, tags$li))
           ),
           div(class = "krub-about-section",
             h2("การวิเคราะห์ที่รองรับ"),
