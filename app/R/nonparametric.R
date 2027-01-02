@@ -19,9 +19,9 @@ np_summary <- function(series, ranks) {
   data.frame(level = names(series), n = lengths(series), median = vapply(series, stats::median, 0),
     iqr = quartile(0.75) - quartile(0.25), mean_rank = vapply(ranks, mean, 0), row.names = NULL, stringsAsFactors = FALSE)
 }
-np_mann_whitney <- function(x, y) {
+np_mann_whitney <- function(x, y, alternative = "two.sided") {
   exact <- length(x) < 50 && length(y) < 50
-  test <- suppressWarnings(stats::wilcox.test(x, y, exact = exact, correct = TRUE))
+  test <- suppressWarnings(stats::wilcox.test(x, y, alternative = alternative, exact = exact, correct = TRUE))
   first <- unname(test$statistic)
   pairs <- as.numeric(length(x)) * length(y)
   # r > 0: values of the first group tend to be larger.

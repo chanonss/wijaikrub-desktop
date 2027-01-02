@@ -56,7 +56,9 @@ jobs:
         working-directory: app
         env:
           LC_ALL: en_US.UTF-8
-        run: Rscript ../tests/examples.R
+        run: |
+          Rscript ../tests/examples.R
+          Rscript ../tests/independent.R
 
       - name: Import Apple Developer ID certificate
         env:

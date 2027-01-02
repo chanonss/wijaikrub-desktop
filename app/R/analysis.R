@@ -81,7 +81,7 @@ METHODOLOGY <- c(
   ),
   independent = paste0(
     "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
-    "ทดสอบความแตกต่างของค่าเฉลี่ยด้วยฟังก์ชัน t.test()"
+    "ทดสอบความแตกต่างระหว่างสองกลุ่มด้วยฟังก์ชัน t.test() หรือ wilcox.test() ตามวิธีทดสอบที่เลือก"
   ),
   paired = paste0(
     "การวิเคราะห์ทางสถิติทั้งหมดดำเนินการด้วยโปรแกรม R ",
@@ -768,100 +768,6 @@ one_sample_analysis <- function(data, outcomes, mu = 0, alternative = "two.sided
     methodology = unname(METHODOLOGY[["one_sample"]]),
     diagnostics = diagnostics
   ), data, "one_sample", list(outcomes = outcomes), shapiro = shapiro, qq_plot = qq_plot)
-}
-
-independent_analysis <- function(data, group, outcomes, var_equal = FALSE,
-                                 alternative = "two.sided", cohen_d = FALSE, d_label = TRUE, shapiro = FALSE, levene = FALSE, qq_plot = FALSE) {
-  if (!length(outcomes)) stop("กรุณาเลือกตัวแปรตามอย่างน้อย 1 ตัวแปร", call. = FALSE)
-  assert_columns(data, group)
-  assert_numeric(data, outcomes)
-  group_values <- droplevels(as.factor(data[[group]]))
-  levels_group <- levels(group_values)
-  if (length(levels_group) < 2) {
-    stop(
-      "ตัวแปรกลุ่มต้องมีข้อมูล 2 กลุ่มพอดี แต่คอลัมน์ ", group, " มีเพียง ",
-      length(levels_group), " กลุ่ม (", quote_levels(levels_group), ")",
-      call. = FALSE
-    )
-  }
-  if (length(levels_group) > 2) {
-    stop(
-      "ตัวแปรกลุ่มต้องมีข้อมูล 2 กลุ่มพอดี แต่คอลัมน์ ", group, " มี ",
-      length(levels_group), " กลุ่ม: ", quote_levels(levels_group),
-      " หากบางกลุ่มเกิดจากการพิมพ์ต่างกัน (เช่น เว้นวรรคหรือตัวพิมพ์เล็ก-ใหญ่ไม่ตรงกัน) ",
-      "กรุณาแก้ไขไฟล์ให้สะกดเหมือนกันทุกแถว",
-      call. = FALSE
-    )
-  }
-
-  table_rows <- lapply(levels_group, function(level) {
-    row <- list(`ตัวแปร` = level)
-    for (outcome in outcomes) row[[outcome]] <- ""
-    as.data.frame(row, check.names = FALSE, stringsAsFactors = FALSE)
-  })
-  report <- do.call(rbind, table_rows)
-  significant <- logical(length(outcomes))
-  usage_notes <- character(length(outcomes))
-  raw_sections <- statistics <- vector("list", length(outcomes))
-
-  for (i in seq_along(outcomes)) {
-    outcome <- outcomes[[i]]
-    complete <- stats::complete.cases(data[[outcome]], group_values)
-    y <- data[[outcome]][complete]
-    g <- droplevels(group_values[complete])
-    if (length(levels(g)) != 2 || any(table(g) < 2)) {
-      stop("ตัวแปร ", outcome, " ต้องมีข้อมูลอย่างน้อย 2 ค่าในแต่ละกลุ่ม (หลังตัดแถวที่มีค่าสูญหาย)", call. = FALSE)
-    }
-    assert_finite(y, paste0("ตัวแปร ", outcome))
-    if (all(vapply(split(y, g), near_zero_variance, logical(1)))) {
-      stop(
-        "ตัวแปร ", outcome, " มีค่าคงที่หรือแทบคงที่ในทั้งสองกลุ่ม (ไม่มีความแปรปรวน) ",
-        "จึงไม่สามารถทดสอบ t ได้ กรุณาตรวจสอบข้อมูล",
-        call. = FALSE
-      )
-    }
-    dropped_rows <- sum(!complete)
-    group_counts <- table(g)
-    usage_notes[[i]] <- paste0(
-      outcome, ": ", paste0(names(group_counts), " = ", as.integer(group_counts), collapse = ", "),
-      if (dropped_rows > 0) paste0(" (ตัดแถวที่มีค่าสูญหาย ", dropped_rows, " แถว)")
-    )
-    test <- run_t_test(
-      paste0("ตัวแปร ", outcome),
-      y ~ g, var.equal = var_equal, alternative = alternative
-    )
-    halves <- split(y, g)
-    d <- cohens_d(halves[[1L]], halves[[2L]], pooled = var_equal)
-    raw_sections[[i]] <- raw_section(outcome,
-      c(paste0("y = ", outcome, "; g = ", group, "; var.equal = ", var_equal,
-        "; alternative = ", alternative),
-        paste0("Used: ", length(y), "; excluded missing rows: ", dropped_rows)),
-      raw_descriptive_summary(split(y, g)), c(list("stats::t.test()" = test), if (isTRUE(cohen_d)) list("Cohen's d" = d)))
-    statistics[[i]] <- t_statistics_table(outcome, test, if (isTRUE(cohen_d)) d, d_label)
-    significant[[i]] <- is.finite(test$p.value) && test$p.value <= HET_ANALYTICS_ALPHA
-    means <- tapply(y, g, mean)
-    markers <- rep(superscript_marker("ns"), 2)
-    if (significant[[i]]) {
-      order_high_to_low <- order(means, decreasing = TRUE)
-      markers[order_high_to_low] <- superscript_marker(c("a", "b"))
-    }
-    for (j in seq_along(levels_group)) {
-      values <- y[g == levels_group[[j]]]
-      report[j, outcome] <- paste0(mean_sd(values), markers[[j]])
-    }
-  }
-
-  if (length(outcomes) == 1) names(report)[2] <- "ค่าเฉลี่ย (x̄)"
-  add_assumptions(list(
-    table = report,
-    tables = list(list(title = "ค่าเฉลี่ยแต่ละกลุ่ม", data = report),
-      list(title = if (isTRUE(cohen_d)) "ค่าสถิติ t และขนาดอิทธิพล" else "ค่าสถิติ t", data = do.call(rbind, statistics))),
-    note = paste(c(note_group_comparison(significant), SIGNIFICANCE_NOTE,
-      if (isTRUE(cohen_d) && isTRUE(d_label)) COHENS_D_NOTE), collapse = "\n"),
-    raw_sections = raw_sections,
-    methodology = unname(METHODOLOGY[["independent"]]),
-    diagnostics = paste0("จำนวนข้อมูลที่ใช้ — ", paste(usage_notes, collapse = "; "))
-  ), data, "independent", list(group = group, outcomes = outcomes, var_equal = var_equal), shapiro = shapiro, levene = levene, qq_plot = qq_plot)
 }
 
 paired_analysis <- function(data, first, second, alternative = "two.sided", cohen_d = FALSE, d_label = TRUE, shapiro = FALSE, qq_plot = FALSE) {

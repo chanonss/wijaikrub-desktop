@@ -19,7 +19,7 @@
 | | กลุ่ม | วิธีวิเคราะห์ |
 |:-:|---|---|
 | <img src="docs/images/methods/stats.svg" width="28" alt=""> | **สถิติเชิงพรรณนา** | ค่าเฉลี่ย, S.D., ความถี่ และร้อยละ |
-| <img src="docs/images/methods/scale.svg" width="28" alt=""> | **t-tests** | One-sample, Independent, Paired · ขนาดอิทธิพล Cohen's d (**ใหม่**) |
+| <img src="docs/images/methods/scale.svg" width="28" alt=""> | **t-tests** | One-sample, Independent, Paired · ขนาดอิทธิพล Cohen's d · Independent เลือก Student, Welch และ Mann-Whitney U พร้อมกันได้ พร้อม Bayes factor และช่วงความเชื่อมั่น (**ใหม่**) |
 | <img src="docs/images/methods/chart-tree.svg" width="28" alt=""> | **ANOVA** | One-way, RCBD, Two-way, Factorial 2 ถึง 6 ปัจจัย (**ใหม่**) · เปรียบเทียบรายคู่ด้วย DMRT, LSD, Tukey HSD · ขนาดอิทธิพล η², η²p, ω² (**ใหม่**) |
 | <img src="docs/images/methods/m-frequency.svg" width="28" alt=""> | **นอนพาราเมตริก** (**ใหม่**) | Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis, Friedman พร้อมเปรียบเทียบรายคู่ |
 | <img src="docs/images/methods/grid.svg" width="28" alt=""> | **ไคสแควร์** (**ใหม่**) | ตารางไขว้, Pearson chi-square, Fisher's exact test, Phi, Cramér's V |

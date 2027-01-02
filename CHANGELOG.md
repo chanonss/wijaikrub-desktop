@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0-beta.2
+
+### Independent t-test options
+- Student's t, Welch's t and Mann-Whitney U can be ticked together (Welch's is ticked at first). Optional JZS Bayes factor for Student's t, with an adjustable prior.
+- Optional mean difference and effect size (Cohen's d, rank biserial r), each with a confidence interval at a chosen level, descriptive statistics, and a plot of the means with 95% confidence intervals.
+- Missing values: left out analysis by analysis (as before) or listwise. The page shows which group is 1 and which is 2.
+- The report has one table per question: means, descriptives, tests, mean difference, effect size, assumption checks.
+- Projects and templates saved by earlier versions open with the same single test as before. `tests/independent.R` checks the numbers against plain R.
+
 ## 0.2.0-beta.1
 
 ### Beta builds

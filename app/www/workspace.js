@@ -366,6 +366,14 @@
     if(!summary||event.defaultPrevented||event.target.closest('button, a, input, label')||!summary.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     event.preventDefault();toggleSection(summary.parentElement);
   });
+  // Settings that need another one stay visible but greyed out until every box named in data-enabled-by is ticked.
+  function updateDependents(){
+    const blocks=[...document.querySelectorAll('[data-enabled-by]')];
+    blocks.forEach(block=>block.classList.toggle('is-off',!block.dataset.enabledBy.split(' ').every(id=>document.getElementById(id)?.checked)));
+    blocks.forEach(block=>block.querySelectorAll('input').forEach(input=>{input.disabled=!!input.closest('.krub-dependent.is-off');}));
+  }
+  document.addEventListener('change',event=>{if(event.target.matches('input[type="checkbox"]'))updateDependents();});
+  if(window.jQuery) jQuery(document).on('shiny:bound',updateDependents);
   // A table scrolled sideways gets a line beside its fixed first column.
   document.addEventListener('scroll',event=>{
     const area=event.target;if(!area.classList)return;

@@ -6,9 +6,17 @@ analysis_parameters <- function(method, input) {
     one_sample = list(outcomes = input$outcomes, mu = input$mu, alternative = input$alternative,
       cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE),
       shapiro = isTRUE(input$as_shapiro), qq_plot = isTRUE(input$as_qq)),
-    independent = list(group = input$group, outcomes = input$outcomes, var_equal = input$var_equal, alternative = input$alternative,
-      cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE),
-      shapiro = isTRUE(input$as_shapiro), levene = isTRUE(input$as_levene), qq_plot = isTRUE(input$as_qq)),
+    independent = {
+      # An empty or impossible number falls back to the default, which the report shows.
+      number <- function(value, default, low, high) if (length(value) == 1L && is.numeric(value) && is.finite(value) && value >= low && value <= high) value else default
+      list(group = input$group, outcomes = input$outcomes, student = isTRUE(input$tt_student), welch = option(input$tt_welch, TRUE),
+        mann_whitney = isTRUE(input$tt_mann_whitney), bayes = isTRUE(input$tt_bayes), prior = number(input$tt_prior, 0.707, 0.1, 2),
+        alternative = input$alternative, missing = input$tt_missing %||% "analysis",
+        mean_diff = isTRUE(input$tt_diff), diff_ci = isTRUE(input$tt_diff_ci), diff_level = number(input$tt_diff_level, 95, 50, 99.9),
+        cohen_d = isTRUE(input$es_d), es_ci = isTRUE(input$tt_es_ci), es_level = number(input$tt_es_level, 95, 50, 99.9),
+        d_label = option(input$es_d_label, TRUE), descriptives = isTRUE(input$tt_descriptives), mean_plot = isTRUE(input$tt_mean_plot),
+        shapiro = isTRUE(input$as_shapiro), levene = isTRUE(input$as_levene), qq_plot = isTRUE(input$as_qq))
+    },
     paired = list(first = input$paired_first, second = input$paired_second, alternative = input$alternative,
       cohen_d = isTRUE(input$es_d), d_label = option(input$es_d_label, TRUE),
       shapiro = isTRUE(input$as_shapiro), qq_plot = isTRUE(input$as_qq)),
@@ -346,8 +354,8 @@ pca_recipe_functions <- function() {
 }
 embedded_functions <- function(names) unlist(lapply(names, function(name)
   c(paste0(name, " <- ", restore_printed(paste(deparse(get(name, mode = "function")), collapse = "\n"))), "")))
-# TRUE when an effect size was ticked for a t-test or an ANOVA.
-recipe_effects <- function(parameters) any(vapply(parameters[intersect(names(parameters), c("cohen_d", "eta", "partial_eta", "omega"))], isTRUE, NA))
+# TRUE when an effect size was ticked for a t-test or an ANOVA. The independent t-test computes its own.
+recipe_effects <- function(method, parameters) method != "independent" && any(vapply(parameters[intersect(names(parameters), c("cohen_d", "eta", "partial_eta", "omega"))], isTRUE, NA))
 # TRUE when an assumption check was ticked for a t-test, a one-way ANOVA or an RCBD.
 recipe_assumptions <- function(method, parameters) method %in% c("one_sample", "independent", "paired", "anova", "rcbd") &&
   any(vapply(parameters[intersect(names(parameters), c("shapiro", "levene", "qq_plot"))], isTRUE, NA))
@@ -395,14 +403,15 @@ analysis_recipe <- function(method, parameters, caption, data) {
     if (method == "crosstab") embedded_functions(CROSSTAB_RECIPE_FUNCTIONS),
     if (method %in% c("mann_whitney", "wilcoxon", "kruskal", "friedman")) embedded_functions(NONPARAMETRIC_RECIPE_FUNCTIONS),
     if (method == "regression") embedded_functions(REGRESSION_RECIPE_FUNCTIONS),
-    if (recipe_effects(parameters)) embedded_functions(EFFECT_RECIPE_FUNCTIONS),
+    if (method == "independent") embedded_functions(c(INDEPENDENT_RECIPE_FUNCTIONS, if (isTRUE(parameters$mean_plot)) "plot_axis_labels")),
+    if (recipe_effects(method, parameters)) embedded_functions(EFFECT_RECIPE_FUNCTIONS),
     if (recipe_assumptions(method, parameters)) embedded_functions(ASSUMPTION_RECIPE_FUNCTIONS),
     if (method == "descriptive" && "shapiro" %in% parameters$statistics) embedded_functions("assumption_shapiro"),
     if ((recipe_assumptions(method, parameters) && isTRUE(parameters$qq_plot)) ||
       (method == "descriptive" && "qq" %in% parameters$visualizations)) embedded_functions("plot_regression_qq"),
     if (method %in% PLOT_METHODS) readLines(file.path("R", "plots.R"), encoding = "UTF-8", warn = FALSE),
     template(if (method == "rcbd") "anova" else if (method %in% PLOT_METHODS) "plot" else method),
-    if (recipe_effects(parameters)) template(if ("cohen_d" %in% names(parameters)) "effect_t" else "effect_anova"),
+    if (recipe_effects(method, parameters)) template(if ("cohen_d" %in% names(parameters)) "effect_t" else "effect_anova"),
     if (recipe_assumptions(method, parameters)) template("assumptions"),
     "", "# 4. Full-precision numerical results and descriptive summaries.",
     "result <- list(analyses = analyses, summaries = summaries, usage = usage)",
